@@ -765,50 +765,142 @@
 
     <!-- MODAL: IMPORT CSV / COPY-PASTE FROM GOOGLE SHEETS -->
     <div id="import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-start justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-5xl w-full overflow-hidden border border-slate-200 my-auto">
             <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-                <h3 class="text-lg font-bold text-slate-800">นำเข้าข้อมูลรายวิชาสอบ (Google Sheets / Excel / CSV)</h3>
+                <div>
+                    <h3 class="text-lg font-bold text-slate-800">นำเข้าข้อมูลรายวิชาสอบ (Google Sheets / Excel / CSV)</h3>
+                    <p class="text-xs text-slate-500 mt-0.5">ตรวจจับหัวตารางอัตโนมัติ แสดงตัวอย่างข้อมูลก่อนนำเข้า และป้องกันคอลัมน์เลื่อนเมื่อช่องลำดับว่าง</p>
+                </div>
                 <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <div class="p-6 space-y-4">
-                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-xs text-indigo-900 space-y-1.5">
-                    <p class="font-bold">รองรับการคัดลอกข้อมูลจาก Google Sheets / Excel ได้ทั้ง 2 รูปแบบโดยอัตโนมัติ:</p>
-                    <div class="font-mono bg-white/90 p-2 rounded border border-indigo-200 text-indigo-950 text-[11px] space-y-1">
-                        <div><strong>รูปแบบที่ 1 (ตรงตามไฟล์ Google Sheets ของคุณ):</strong> ลำดับ | ชื่ออาจารย์ | รหัสวิชา | ชื่อวิชา | หมู่เรียน | จำนวน/คน | ภาค | วันสอบ | เช้า/บ่าย | ห้องสอบ | ช่วงเวลา</div>
-                        <div><strong>รูปแบบที่ 2 (ตารางแบบย่อ):</strong> รหัสวิชา | ชื่อวิชา | อาจารย์ผู้สอน | หมู่เรียน | จำนวน นศ. | ภาค | วันสอบ | ช่วงเวลา</div>
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 text-xs text-indigo-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div class="space-y-0.5">
+                        <p class="font-bold">รองรับไฟล์ .CSV ที่ดาวน์โหลดจาก Google Sheets และข้อมูลที่คัดลอกวาง (Copy & Paste) โดยตรง</p>
+                        <p class="text-[11px] text-indigo-700">ระบบจะข้ามแถวหัวกระดาษ/แถวว่างอัตโนมัติ และคงตำแหน่งคอลัมน์ให้ตรงแม้ช่อง "ลำดับ" ในแถวถัดไปจะว่างอยู่</p>
                     </div>
-                    <p class="text-[11px] text-indigo-700">* หากใน Google Sheets มีการผสานเซลล์ชื่ออาจารย์หรือลำดับไว้ ระบบจะดึงชื่ออาจารย์จากแถวก่อนหน้ามาเติมให้อัตโนมัติครับ</p>
+                    <label class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-semibold cursor-pointer shadow-sm transition-colors shrink-0">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>อัปโหลดไฟล์ .CSV</span>
+                        <input type="file" id="import-file-input" accept=".csv,.tsv,.txt" onchange="handleFileUpload(event)" class="hidden">
+                    </label>
                 </div>
+
                 <div>
-                    <div class="flex items-center justify-between mb-1.5">
-                        <label class="block text-xs font-semibold text-slate-700">วางข้อมูลตารางสอบที่นี่ หรืออัปโหลดไฟล์ .CSV</label>
-                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium cursor-pointer transition-colors">
-                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                            <span>เลือกไฟล์ .CSV</span>
-                            <input type="file" accept=".csv,.txt" onchange="handleFileUpload(event)" class="hidden">
-                        </label>
+                    <div class="flex items-center justify-between mb-1">
+                        <label class="block text-xs font-semibold text-slate-700">วางข้อมูลจาก Google Sheets / Excel หรือตรวจสอบข้อความจากไฟล์ CSV</label>
+                        <button type="button" onclick="clearImportModalData()" class="text-[11px] text-slate-500 hover:text-rose-600">ล้างข้อความ</button>
                     </div>
-                    <textarea id="import-textarea" rows="6" placeholder="วางแถวที่คัดลอกจาก Google Sheets หรือ Excel ลงในช่องนี้ได้เลย..." class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                    <textarea id="import-textarea" rows="4" oninput="refreshImportPreview()" placeholder="วางแถวที่คัดลอกจาก Google Sheets / Excel หรืออัปโหลดไฟล์ .CSV ด้านบน ระบบจะแสดงตัวอย่างตารางให้ตรวจสอบด้านล่างทันที..." class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
                 </div>
-                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+
+                <!-- Detected Banner & Interactive Column Mapping -->
+                <div id="import-mapping-panel" class="hidden bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span id="import-summary-badge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">พบ 0 รายการ</span>
+                            <span id="import-term-detected" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200"></span>
+                        </div>
+                        <button type="button" onclick="toggleColumnMapper()" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1">
+                            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+                            <span>ปรับแต่งการจับคู่คอลัมน์ (Column Mapping)</span>
+                        </button>
+                    </div>
+
+                    <div id="import-column-mapper-grid" class="hidden grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-2.5 pt-2 border-t border-slate-200 text-xs">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">อาจารย์ผู้สอน</label>
+                            <select id="map-col-instructor" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">รหัสวิชา *</label>
+                            <select id="map-col-code" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">ชื่อวิชา *</label>
+                            <select id="map-col-subject" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">หมู่เรียน *</label>
+                            <select id="map-col-group" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">จำนวน นศ.</label>
+                            <select id="map-col-students" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">ภาค (ปกติ/สมทบ)</label>
+                            <select id="map-col-program" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">วันสอบ</label>
+                            <select id="map-col-date" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">เช้า / บ่าย</label>
+                            <select id="map-col-session" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">ห้องสอบ</label>
+                            <select id="map-col-room" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">ช่วงเวลา</label>
+                            <select id="map-col-time" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">เวลาที่ใช้สอบ</label>
+                            <select id="map-col-duration" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-slate-600 mb-0.5">หมายเหตุ</label>
+                            <select id="map-col-note" onchange="renderImportPreviewFromMapping()" class="w-full px-2 py-1 bg-white border border-slate-300 rounded-lg text-xs"></select>
+                        </div>
+                    </div>
+
+                    <!-- Live Preview Table -->
+                    <div class="overflow-x-auto max-h-60 border border-slate-200 rounded-xl bg-white">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="bg-slate-100 text-slate-700 font-semibold sticky top-0">
+                                <tr>
+                                    <th class="py-2 px-2.5 text-center w-10">#</th>
+                                    <th class="py-2 px-2.5">อาจารย์ผู้สอน</th>
+                                    <th class="py-2 px-2.5">รหัสวิชา</th>
+                                    <th class="py-2 px-2.5">ชื่อวิชา</th>
+                                    <th class="py-2 px-2.5">หมู่เรียน</th>
+                                    <th class="py-2 px-2.5 text-center">นศ.</th>
+                                    <th class="py-2 px-2.5">ภาค</th>
+                                    <th class="py-2 px-2.5">วันสอบ</th>
+                                    <th class="py-2 px-2.5">ห้องสอบ</th>
+                                    <th class="py-2 px-2.5">ช่วงเวลา</th>
+                                </tr>
+                            </thead>
+                            <tbody id="import-preview-tbody" class="divide-y divide-slate-100">
+                                <!-- Preview rows rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
                     <div class="flex flex-wrap items-center gap-4">
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-semibold text-slate-700">ประเภทการสอบเริ่มต้น:</label>
-                            <select id="import-default-exam-type" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <select id="import-default-exam-type" onchange="renderImportPreviewFromMapping()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                                 <option value="กลางภาค">สอบกลางภาค</option>
                                 <option value="ปลายภาค" selected>สอบปลายภาค</option>
                             </select>
                         </div>
-                        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                        <label class="inline-flex items-center gap-2 text-xs text-slate-700 font-medium cursor-pointer">
                             <input type="checkbox" id="import-replace" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
                             <span>แทนที่ข้อมูลตารางสอบเดิมทั้งหมด</span>
                         </label>
                     </div>
                     <div class="flex gap-2">
                         <button type="button" onclick="closeImportModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">ยกเลิก</button>
-                        <button type="button" onclick="processImportData()" class="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors">นำเข้าข้อมูล</button>
+                        <button type="button" onclick="processImportData()" class="px-5 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors">ยืนยันนำเข้าข้อมูล</button>
                     </div>
                 </div>
             </div>
@@ -911,13 +1003,13 @@
             { code: 'PTHP', name: 'จิตรกรรมไทย', abbr: 'จท.', aliases: ['จท', 'จิตรกรรมไทย'] },
             { code: 'PTHC', name: 'หัตถศิลป์', abbr: 'หศ.', aliases: ['หศ', 'หัตถศิลป์'] },
             { code: 'PVIS', name: 'ออกแบบนิเทศศิลป์', abbr: 'นิเทศ.', aliases: ['นิเทศ', 'ออกแบบนิเทศศิลป์'] },
-            { code: 'PPDD', name: 'ออกแบบผลิตภัณฑ์', abbr: 'ผภ.', aliases: ['ผภ', 'ออกแบบผลิตภัณฑ์', 'อบ.ผลิตภัณฑ์'] },
-            { code: 'PIND', name: 'ออกแบบภายใน', abbr: 'อน.', aliases: ['อน', 'ออกแบบภายใน', 'อบ.ภายใน'] },
+            { code: 'PPDD', name: 'ออกแบบผลิตภัณฑ์', abbr: 'ผภ.', aliases: ['ผภ', 'ออกแบบผลิตภัณฑ์', 'อบ.ผลิตภัณฑ์', 'อบผลิตภัณฑ์'] },
+            { code: 'PIND', name: 'ออกแบบภายใน', abbr: 'อน.', aliases: ['อน', 'ออกแบบภายใน', 'อบ.ภายใน', 'อบภายใน'] },
             { code: 'PPHO', name: 'ศิลปะการถ่ายภาพ', abbr: 'ถภ.', aliases: ['ถภ', 'ศิลปะการถ่ายภาพ', 'ถ่ายภาพ'] },
             { code: 'PSER', name: 'เซรามิกส์', abbr: 'เซรามิกส์.', aliases: ['เซรามิกส์', 'เซรามิก'] },
             { code: 'PMEJ', name: 'เครื่องโลหะและรูปพรรณอัญมณี', abbr: 'โลหะ.', aliases: ['โลหะ', 'เครื่องโลหะและรูปพรรณอัญมณี', 'เครื่องโลหะ'] },
             { code: 'PCRA', name: 'หัตถกรรมสร้างสรรค์', abbr: 'หก.', aliases: ['หก', 'ผก', 'หัตถกรรมสร้างสรรค์', 'หัตถกรรม'] },
-            { code: 'PTHS', name: 'ประติมากรรมไทย', abbr: 'ปท.', aliases: ['ปท', 'ประติมากรรมไทย'] },
+            { code: 'PTHS', name: 'ประติมากรรมไทย', abbr: 'ปท.', aliases: ['ปท', 'ป.ไทย', 'ปไทย', 'ประติมากรรมไทย'] },
             { code: 'PSCP', name: 'ประติมากรรม', abbr: 'ปก.', aliases: ['ปก', 'ประติมากรรม'] },
             { code: 'PBED', name: 'ศิลปศึกษา', abbr: 'ศป.', aliases: ['ศป', 'สป', 'ศิลปศึกษา'] },
             { code: 'PPAI', name: 'จิตรกรรม', abbr: 'จก.', aliases: ['จก', 'จิตรกรรม', 'จิตกรรม'] },
@@ -1009,20 +1101,20 @@
             const isPartTime = raw.includes('สมทบ');
             const withoutProgram = raw.replace(/สมทบ/g, '').trim();
 
-            // รองรับกรณีสอบรวมหลายหมู่ เช่น "โลหะ.2+ปท.2+จท.2"
+            // รองรับกรณีสอบรวมหลายหมู่ เช่น "โลหะ.2+ปท.2+จท.2" หรือ "โลหะ.1+ป.ไทย.1"
             const parts = withoutProgram.split('+').map(p => p.trim()).filter(Boolean);
             const parsedParts = parts.map(part => {
-                const match = part.match(/^([ก-๙a-zA-Z\s]+?)\.?\s*(\d+)?$/);
+                const match = part.match(/^([ก-๙a-zA-Z.\s]+?)\.?\s*(\d+)$/) || part.match(/^([ก-๙a-zA-Z.\s]+)$/);
                 if (!match) return { canonical: part, fullName: part };
 
                 const prefix = match[1].replace(/\./g, '').trim();
                 const year = match[2] || '';
 
                 const foundMajor = MAJOR_CODES.find(m =>
-                    m.abbr.replace('.', '') === prefix ||
+                    m.abbr.replace(/\./g, '') === prefix ||
                     m.code.toLowerCase() === prefix.toLowerCase() ||
                     m.name === prefix ||
-                    (m.aliases && m.aliases.includes(prefix))
+                    (m.aliases && m.aliases.some(a => a.replace(/\./g, '') === prefix))
                 );
 
                 if (foundMajor) {
@@ -1087,23 +1179,32 @@
                 const sMins = timeStrToMinutes(singleMatch[1]);
                 const snappedStart = Math.min(23 * 60 + 30, Math.max(8 * 60 + 30, Math.round(sMins / 30) * 30));
                 const maxAllowedDur = (24 * 60) - snappedStart;
-                return { startTime: minutesToTimeStr(snappedStart), duration: Math.min(durationHintMins || 90, maxAllowedDur) };
+                const dur = Math.min(maxAllowedDur, durationHintMins || 90);
+                return { startTime: minutesToTimeStr(snappedStart), duration: dur };
             }
-            const fallbackStart = sessionMap[fallbackSession] || '08.30';
-            return { startTime: fallbackStart, duration: durationHintMins || 90 };
+            const fallbackSt = sessionMap[fallbackSession] || '08.30';
+            return { startTime: fallbackSt, duration: durationHintMins || 90 };
         }
 
-        // ตัวแยกแถวจาก Google Sheets / Excel / CSV ที่รองรับเซลล์ขึ้นบรรทัดใหม่ภายในเครื่องหมายคำพูด "..."
+        // ตัวแยกแถวจาก Google Sheets / Excel / CSV (RFC-4180 Compliant) ที่ไม่ตัดช่องว่างด้านหน้าทิ้งเพื่อป้องกันคอลัมน์เลื่อน
         function parseSpreadsheetRows(rawText) {
-            const delimiter = rawText.includes('\t') ? '\t' : ',';
+            const cleanedText = String(rawText || '').replace(/^\uFEFF/, '');
+            if (!cleanedText.trim()) return [];
+
+            // ตรวจจับตัวคั่นอัตโนมัติ (Tab สำหรับการ Copy-Paste จาก Sheets/Excel หรือ Comma สำหรับไฟล์ CSV)
+            const firstNonEmptyLine = cleanedText.split(/\r?\n/).find(l => l.trim().length > 0) || '';
+            const tabCount = (firstNonEmptyLine.match(/\t/g) || []).length;
+            const commaCount = (firstNonEmptyLine.match(/,/g) || []).length;
+            const delimiter = tabCount > 0 && tabCount >= commaCount ? '\t' : ',';
+
             const rows = [];
             let currentRow = [];
             let currentCell = '';
             let inQuotes = false;
 
-            for (let i = 0; i < rawText.length; i++) {
-                const ch = rawText[i];
-                const nextCh = rawText[i + 1];
+            for (let i = 0; i < cleanedText.length; i++) {
+                const ch = cleanedText[i];
+                const nextCh = cleanedText[i + 1];
 
                 if (ch === '"') {
                     if (inQuotes && nextCh === '"') {
@@ -1118,6 +1219,7 @@
                 } else if ((ch === '\n' || (ch === '\r' && nextCh === '\n')) && !inQuotes) {
                     if (ch === '\r') i++;
                     currentRow.push(currentCell.replace(/\s*\n\s*/g, ' / ').trim());
+                    // เก็บทุกแถวที่มีข้อมูลอย่างน้อย 1 คอลัมน์ (แม้คอลัมน์แรกจะเป็นค่าว่าง "")
                     if (currentRow.some(c => c !== '')) {
                         rows.push(currentRow);
                     }
@@ -2142,7 +2244,7 @@
             const years = new Set();
 
             parts.forEach(part => {
-                const match = part.match(/^([ก-๙a-zA-Z\s]+?)\.?\s*(\d+)?$/);
+                const match = part.match(/^([ก-๙a-zA-Z.\s]+?)\.?\s*(\d+)$/) || part.match(/^([ก-๙a-zA-Z.\s]+)$/);
                 if (!match) {
                     majors.push(part);
                     return;
@@ -2150,10 +2252,10 @@
                 const prefix = match[1].replace(/\./g, '').trim();
                 const yr = match[2] || '';
                 const foundMajor = MAJOR_CODES.find(m =>
-                    m.abbr.replace('.', '') === prefix ||
+                    m.abbr.replace(/\./g, '') === prefix ||
                     m.code.toLowerCase() === prefix.toLowerCase() ||
                     m.name === prefix ||
-                    (m.aliases && m.aliases.includes(prefix))
+                    (m.aliases && m.aliases.some(a => a.replace(/\./g, '') === prefix))
                 );
                 majors.push(foundMajor ? foundMajor.name : prefix);
                 if (yr) years.add(yr);
@@ -2803,9 +2905,19 @@
         // ==========================================
         // 7. IMPORT & EXPORT (CSV / GOOGLE SHEETS)
         // ==========================================
+        let parsedImportState = {
+            rows: [],
+            headerRowIndex: -1,
+            headers: [],
+            detectedTerm: null,
+            previewItems: []
+        };
+
         function openImportModal() {
             document.getElementById('import-modal').classList.remove('hidden');
             document.getElementById('import-modal').classList.add('flex');
+            refreshImportPreview();
+            lucide.createIcons();
         }
 
         function closeImportModal() {
@@ -2813,14 +2925,318 @@
             document.getElementById('import-modal').classList.remove('flex');
         }
 
+        function clearImportModalData() {
+            document.getElementById('import-textarea').value = '';
+            const fileInput = document.getElementById('import-file-input');
+            if (fileInput) fileInput.value = '';
+            refreshImportPreview();
+        }
+
+        function toggleColumnMapper() {
+            const grid = document.getElementById('import-column-mapper-grid');
+            if (grid) grid.classList.toggle('hidden');
+        }
+
         function handleFileUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
             reader.onload = function(e) {
-                document.getElementById('import-textarea').value = e.target.result;
+                const text = e.target.result || '';
+                // หากพบอักขระอ่านไม่ออก (\uFFFD) แสดงว่าไฟล์ CSV ถูกบันทึกจาก Excel แบบ Windows-874 / TIS-620 ให้อ่านใหม่ด้วย tis-620
+                if (text.includes('\uFFFD')) {
+                    const fallbackReader = new FileReader();
+                    fallbackReader.onload = function(ev) {
+                        document.getElementById('import-textarea').value = ev.target.result || '';
+                        refreshImportPreview();
+                    };
+                    fallbackReader.readAsText(file, 'tis-620');
+                } else {
+                    document.getElementById('import-textarea').value = text;
+                    refreshImportPreview();
+                }
             };
             reader.readAsText(file, 'UTF-8');
+        }
+
+        function detectHeaderAndMapping(rows) {
+            let headerRowIndex = -1;
+            let detectedTerm = null;
+
+            // ตรวจหาแถวหัวตารางและปีการศึกษาจากแถวบนๆ
+            for (let i = 0; i < Math.min(rows.length, 6); i++) {
+                const rowStr = rows[i].join(' ');
+                const termMatch = rowStr.match(/ปีการศึกษา\s*(\d)\s*\/\s*(25\d{2})/);
+                if (termMatch) {
+                    detectedTerm = { semester: termMatch[1], year: termMatch[2] };
+                }
+                const hasCodeCol = rows[i].some(c => c.includes('รหัสวิชา') || c === 'รหัส');
+                const hasSubjectOrGroup = rows[i].some(c => c === 'วิชา' || c.includes('ชื่อวิชา') || c.includes('หมู่เรียน'));
+                if (hasCodeCol && hasSubjectOrGroup) {
+                    headerRowIndex = i;
+                    break;
+                }
+            }
+
+            const maxCols = rows.reduce((max, r) => Math.max(max, r.length), 0);
+            const headers = [];
+
+            if (headerRowIndex !== -1) {
+                const rawHeaders = rows[headerRowIndex];
+                for (let c = 0; c < maxCols; c++) {
+                    headers.push(rawHeaders[c] || `คอลัมน์ที่ ${c + 1}`);
+                }
+            } else {
+                for (let c = 0; c < maxCols; c++) {
+                    headers.push(`คอลัมน์ที่ ${c + 1}`);
+                }
+            }
+
+            // จับคู่คอลัมน์อัตโนมัติ
+            const mapping = {
+                instructor: -1,
+                code: -1,
+                subject: -1,
+                group: -1,
+                students: -1,
+                program: -1,
+                date: -1,
+                session: -1,
+                room: -1,
+                time: -1,
+                duration: -1,
+                note: -1
+            };
+
+            if (headerRowIndex !== -1) {
+                headers.forEach((h, idx) => {
+                    const clean = h.replace(/\s+/g, '');
+                    if ((clean === 'ชื่อ' || clean.includes('อาจารย์') || clean.includes('ผู้สอน')) && mapping.instructor === -1) mapping.instructor = idx;
+                    else if ((clean.includes('รหัสวิชา') || clean === 'รหัส') && mapping.code === -1) mapping.code = idx;
+                    else if ((clean === 'วิชา' || clean.includes('ชื่อวิชา')) && mapping.subject === -1) mapping.subject = idx;
+                    else if ((clean.includes('หมู่เรียน') || clean.includes('กลุ่ม')) && mapping.group === -1) mapping.group = idx;
+                    else if ((clean.includes('จำนวน') || clean.includes('นศ')) && mapping.students === -1) mapping.students = idx;
+                    else if (clean === 'ภาค' && mapping.program === -1) mapping.program = idx;
+                    else if ((clean.includes('วันสอบ') || clean === 'วันที่') && mapping.date === -1) mapping.date = idx;
+                    else if ((clean.includes('เช้า') || clean.includes('รอบ')) && mapping.session === -1) mapping.session = idx;
+                    else if (clean.includes('ห้องสอบ') && mapping.room === -1) mapping.room = idx;
+                    else if (clean.includes('ช่วงเวลา') && mapping.time === -1) mapping.time = idx;
+                    else if (clean.includes('เวลาที่ใช้') && mapping.duration === -1) mapping.duration = idx;
+                    else if (clean.includes('หมายเหตุ') && mapping.note === -1) mapping.note = idx;
+                });
+            } else {
+                // กรณีวางข้อมูลโดยไม่มีแถวหัวตาราง: ตรวจสอบว่าคอลัมน์ 0 เป็น "ลำดับ" หรือค่าว่างหน้าชื่ออาจารย์หรือไม่
+                const sampleRows = rows.slice(0, 5);
+                const isCourseCode = (s) => /^[A-Za-z]{2,4}\s*\d{3,4}/.test(String(s || '').trim());
+                const hasLeadingOrderCol = sampleRows.some(r =>
+                    isCourseCode(r[2]) ||
+                    /^\d+$/.test(String(r[0] || '').trim()) ||
+                    (String(r[0] || '').trim() === '' && r.length >= 6)
+                );
+
+                if (hasLeadingOrderCol) {
+                    // รูปแบบ 13 คอลัมน์มาตรฐานของวิทยาลัยเพาะช่าง (ลำดับ, ชื่อ, รหัสวิชา, วิชา, หมู่เรียน, จำนวน, ภาค, วันสอบ, เช้า/บ่าย, ห้องสอบ, ช่วงเวลา, เวลาที่ใช้สอบ, หมายเหตุ)
+                    mapping.instructor = 1;
+                    mapping.code = 2;
+                    mapping.subject = 3;
+                    mapping.group = 4;
+                    mapping.students = 5;
+                    mapping.program = 6;
+                    mapping.date = 7;
+                    mapping.session = 8;
+                    mapping.room = 9;
+                    mapping.time = 10;
+                    mapping.duration = 11;
+                    mapping.note = 12;
+                } else if (sampleRows.some(r => isCourseCode(r[1]))) {
+                    // ไม่มีคอลัมน์ลำดับ เริ่มต้นด้วยชื่ออาจารย์เลย
+                    mapping.instructor = 0;
+                    mapping.code = 1;
+                    mapping.subject = 2;
+                    mapping.group = 3;
+                    mapping.students = 4;
+                    mapping.program = 5;
+                    mapping.date = 6;
+                    mapping.session = 7;
+                    mapping.room = 8;
+                    mapping.time = 9;
+                    mapping.duration = 10;
+                    mapping.note = 11;
+                } else {
+                    // รูปแบบย่อ 8 คอลัมน์: รหัสวิชา | ชื่อวิชา | อาจารย์ | หมู่เรียน | จำนวน | ภาค | วันสอบ | ช่วงเวลา
+                    mapping.code = 0;
+                    mapping.subject = 1;
+                    mapping.instructor = 2;
+                    mapping.group = 3;
+                    mapping.students = 4;
+                    mapping.program = 5;
+                    mapping.date = 6;
+                    mapping.time = 7;
+                    mapping.room = 8;
+                    mapping.note = 9;
+                }
+            }
+
+            return { headerRowIndex, headers, mapping, detectedTerm };
+        }
+
+        function populateMappingSelects(headers, mapping) {
+            const fieldKeys = ['instructor', 'code', 'subject', 'group', 'students', 'program', 'date', 'session', 'room', 'time', 'duration', 'note'];
+            const optionsHtml = `<option value="-1">-- ไม่ระบุ --</option>` + headers.map((h, idx) =>
+                `<option value="${idx}">คอลัมน์ ${idx + 1}: ${h}</option>`
+            ).join('');
+
+            fieldKeys.forEach(key => {
+                const el = document.getElementById(`map-col-${key}`);
+                if (!el) return;
+                el.innerHTML = optionsHtml;
+                if (mapping[key] >= 0 && mapping[key] < headers.length) {
+                    el.value = String(mapping[key]);
+                } else {
+                    el.value = '-1';
+                }
+            });
+        }
+
+        function getCurrentMappingFromSelects() {
+            const fieldKeys = ['instructor', 'code', 'subject', 'group', 'students', 'program', 'date', 'session', 'room', 'time', 'duration', 'note'];
+            const mapping = {};
+            fieldKeys.forEach(key => {
+                const el = document.getElementById(`map-col-${key}`);
+                mapping[key] = el ? parseInt(el.value, 10) : -1;
+            });
+            return mapping;
+        }
+
+        function refreshImportPreview() {
+            const raw = document.getElementById('import-textarea')?.value || '';
+            const panel = document.getElementById('import-mapping-panel');
+            if (!raw.trim()) {
+                panel.classList.add('hidden');
+                parsedImportState = { rows: [], headerRowIndex: -1, headers: [], detectedTerm: null, previewItems: [] };
+                return;
+            }
+
+            const rows = parseSpreadsheetRows(raw);
+            const { headerRowIndex, headers, mapping, detectedTerm } = detectHeaderAndMapping(rows);
+            parsedImportState = { rows, headerRowIndex, headers, detectedTerm, previewItems: [] };
+
+            panel.classList.remove('hidden');
+            populateMappingSelects(headers, mapping);
+
+            const termBadge = document.getElementById('import-term-detected');
+            if (detectedTerm && termBadge) {
+                termBadge.textContent = `ตรวจพบหัวตาราง: ภาคเรียนที่ ${detectedTerm.semester}/${detectedTerm.year}`;
+                termBadge.classList.remove('hidden');
+            } else if (termBadge) {
+                termBadge.classList.add('hidden');
+            }
+
+            renderImportPreviewFromMapping();
+        }
+
+        function renderImportPreviewFromMapping() {
+            const { rows, headerRowIndex } = parsedImportState;
+            const mapping = getCurrentMappingFromSelects();
+            const defaultExamType = document.getElementById('import-default-exam-type')?.value || 'ปลายภาค';
+            const dataStartIndex = headerRowIndex !== -1 ? headerRowIndex + 1 : 0;
+
+            const items = [];
+            let lastInstructor = '';
+
+            for (let i = dataStartIndex; i < rows.length; i++) {
+                const cols = rows[i];
+                // ข้ามแถวหัวกระดาษซ้ำหรือแถวสรุป
+                const rowJoined = cols.join(' ');
+                if (rowJoined.includes('ตารางจัดสอบกลางภาค') || (cols.some(c => c.includes('รหัสวิชา')) && cols.some(c => c.includes('หมู่เรียน')))) {
+                    continue;
+                }
+
+                const getCol = (idx) => (idx >= 0 && idx < cols.length ? String(cols[idx] || '').trim() : '');
+
+                const rawInstructor = getCol(mapping.instructor);
+                if (rawInstructor) lastInstructor = rawInstructor;
+
+                const code = getCol(mapping.code);
+                const subject = getCol(mapping.subject);
+                const group = getCol(mapping.group);
+
+                // ต้องมีอย่างน้อยรหัสวิชาหรือชื่อวิชาหรือหมู่เรียน จึงจะนับเป็นรายการสอบ
+                if (!code && !subject && !group) continue;
+
+                const studentsRaw = getCol(mapping.students);
+                const studentsNum = parseInt(studentsRaw.replace(/[^\d]/g, ''), 10) || 20;
+                const programRaw = getCol(mapping.program);
+                const program = (programRaw.includes('สมทบ') || group.includes('สมทบ')) ? 'สมทบ' : 'ปกติ';
+                const dateRaw = getCol(mapping.date);
+                const sessionRaw = getCol(mapping.session);
+                const roomRaw = getCol(mapping.room);
+                const timeRaw = getCol(mapping.time);
+                const durationRaw = getCol(mapping.duration);
+                const noteRaw = getCol(mapping.note);
+
+                const detectedExamType = rowJoined.includes('กลางภาค')
+                    ? 'กลางภาค'
+                    : (rowJoined.includes('ปลายภาค') ? 'ปลายภาค' : defaultExamType);
+
+                const parsedTime = parseImportedTime(timeRaw || sessionRaw, sessionRaw, durationRaw);
+                const normalizedRoom = (roomRaw && !['นอกตาราง', 'ในตาราง', '-'].includes(roomRaw))
+                    ? normalizeRoomKey(roomRaw)
+                    : '';
+
+                const isOutOfSchedule = dateRaw === 'นอกตาราง' || roomRaw === 'นอกตาราง';
+                const finalDate = isOutOfSchedule ? 'นอกตารางสอบ' : (dateRaw || 'จันทร์ 24 ส.ค. 69');
+                const finalNote = [noteRaw, isOutOfSchedule && !noteRaw.includes('นอกตาราง') ? 'นอกตารางสอบ' : ''].filter(Boolean).join(' • ');
+
+                items.push({
+                    examType: detectedExamType,
+                    code: code || 'ไม่ระบุรหัส',
+                    subject: subject || 'ไม่ระบุชื่อวิชา',
+                    instructor: lastInstructor || 'ไม่ระบุอาจารย์',
+                    group: group || 'ทั่วไป',
+                    students: studentsNum,
+                    program,
+                    date: finalDate,
+                    startTime: parsedTime.startTime,
+                    duration: parsedTime.duration,
+                    room: normalizedRoom,
+                    note: finalNote,
+                    proctors: ['', '', '', '']
+                });
+            }
+
+            parsedImportState.previewItems = items;
+            document.getElementById('import-summary-badge').textContent = `พร้อมนำเข้า ${items.length} รายการ`;
+
+            const tbody = document.getElementById('import-preview-tbody');
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" class="py-6 text-center text-slate-400">ไม่พบแถวรายวิชาที่สมบูรณ์ กรุณาตรวจสอบข้อมูลหรือปรับแต่งการจับคู่คอลัมน์ด้านบน</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = items.map((item, idx) => {
+                const bounds = getExamTimeBounds(item);
+                const gInfo = parseGroupInfo(item.group);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-1.5 px-2.5 text-center text-slate-400 font-medium">${idx + 1}</td>
+                        <td class="py-1.5 px-2.5 text-slate-700 whitespace-nowrap">${item.instructor}</td>
+                        <td class="py-1.5 px-2.5 font-bold text-indigo-700 whitespace-nowrap">${item.code}</td>
+                        <td class="py-1.5 px-2.5 text-slate-800 max-w-[180px] truncate" title="${item.subject}">${item.subject}</td>
+                        <td class="py-1.5 px-2.5">
+                            <span class="font-semibold text-slate-800">${item.group}</span>
+                            ${gInfo.fullLabel && gInfo.fullLabel !== item.group ? `<span class="block text-[10px] text-indigo-600">${gInfo.fullLabel}</span>` : ''}
+                        </td>
+                        <td class="py-1.5 px-2.5 text-center font-bold text-slate-800">${item.students}</td>
+                        <td class="py-1.5 px-2.5 whitespace-nowrap">
+                            <span class="px-1.5 py-0.5 rounded text-[10px] ${item.program === 'สมทบ' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">${item.program}</span>
+                        </td>
+                        <td class="py-1.5 px-2.5 whitespace-nowrap text-slate-700">${item.date}</td>
+                        <td class="py-1.5 px-2.5 whitespace-nowrap font-semibold ${item.room ? 'text-emerald-700' : 'text-slate-400'}">${item.room || 'รอจัดห้อง'}</td>
+                        <td class="py-1.5 px-2.5 whitespace-nowrap text-indigo-700 font-medium">${bounds.rangeStr} น.</td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         function processImportData() {
@@ -2830,110 +3246,35 @@
                 return;
             }
 
-            const lines = parseSpreadsheetRows(raw);
-            const replaceAll = document.getElementById('import-replace').checked;
-            const defaultExamType = document.getElementById('import-default-exam-type')?.value || 'ปลายภาค';
-            const importedItems = [];
-            let nextId = replaceAll ? 1 : (exams.length > 0 ? Math.max(...exams.map(x => x.id)) + 1 : 1);
-            let lastInstructor = '';
+            if (parsedImportState.previewItems.length === 0) {
+                refreshImportPreview();
+            }
 
-            lines.forEach((cols, index) => {
-                // ข้ามแถวหัวตาราง
-                if (index === 0 && (cols[0]?.includes('รหัส') || cols[0]?.includes('ลำดับ') || cols[1]?.includes('ชื่อ') || cols[2]?.includes('รหัส'))) {
-                    return;
-                }
-
-                if (cols.length < 4) return;
-
-                const rowJoined = cols.join(' ');
-                const detectedExamType = rowJoined.includes('กลางภาค')
-                    ? 'กลางภาค'
-                    : (rowJoined.includes('ปลายภาค') ? 'ปลายภาค' : defaultExamType);
-
-                // ตรวจสอบว่าเป็นรูปแบบ Google Sheets ของผู้ใช้ (มีคอลัมน์ลำดับ/อาจารย์นำหน้า หรือรหัสวิชาอยู่คอลัมน์ที่ 2–3)
-                const isCourseCodePattern = (str) => /^[A-Za-z]{2,4}\s*\d{3,4}/.test(String(str || '').trim());
-                const isSheetFormat =
-                    isCourseCodePattern(cols[2]) ||
-                    isCourseCodePattern(cols[1]) ||
-                    /^\d+$/.test(cols[0]) ||
-                    (cols[0] === '' && cols.length >= 6);
-
-                if (isSheetFormat) {
-                    // จัดตำแหน่งคอลัมน์กรณีมีหรือไม่มีคอลัมน์ "ลำดับ" นำหน้า
-                    const hasOrderCol = isCourseCodePattern(cols[2]) || /^\d+$/.test(cols[0]) || (cols[0] === '' && cols.length >= 6);
-                    const offset = hasOrderCol ? 0 : -1;
-
-                    const rawInstructor = (cols[1 + offset] || '').trim();
-                    if (rawInstructor) lastInstructor = rawInstructor;
-
-                    const code = (cols[2 + offset] || '').trim() || 'ไม่ระบุรหัส';
-                    const subject = (cols[3 + offset] || '').trim() || 'ไม่ระบุชื่อวิชา';
-                    const group = (cols[4 + offset] || '').trim() || 'ทั่วไป';
-                    const studentsNum = parseInt(String(cols[5 + offset] || '').replace(/[^\d]/g, ''), 10) || 20;
-                    const program = (cols[6 + offset] || '').includes('สมทบ') ? 'สมทบ' : 'ปกติ';
-                    const dateVal = (cols[7 + offset] || '').trim() || 'จันทร์ 24 ส.ค. 69';
-                    const sessionHint = (cols[8 + offset] || '').trim();
-                    const rawRoom = (cols[9 + offset] || '').trim();
-                    const timeRangeCol = (cols[10 + offset] || '').trim();
-                    const durationCol = (cols[11 + offset] || '').trim();
-                    const noteCol = (cols[12 + offset] || '').trim();
-
-                    // ข้ามรายการที่เป็น "นอกตาราง" หากไม่มีวันสอบจริง
-                    if (dateVal === 'นอกตาราง' && !timeRangeCol) return;
-
-                    const parsedTime = parseImportedTime(timeRangeCol || sessionHint, sessionHint, durationCol);
-                    const normalizedRoom = (rawRoom && !['นอกตาราง', 'ในตาราง', '-'].includes(rawRoom))
-                        ? normalizeRoomKey(rawRoom)
-                        : '';
-
-                    importedItems.push({
-                        id: nextId++,
-                        examType: detectedExamType,
-                        code,
-                        subject,
-                        instructor: lastInstructor || 'ไม่ระบุอาจารย์',
-                        group,
-                        students: studentsNum,
-                        program,
-                        date: dateVal === 'นอกตาราง' ? 'นอกตารางสอบ' : dateVal,
-                        startTime: parsedTime.startTime,
-                        duration: parsedTime.duration,
-                        room: normalizedRoom,
-                        note: noteCol,
-                        proctors: ['', '', '', '']
-                    });
-                } else {
-                    // รูปแบบมาตรฐาน 8 คอลัมน์: รหัสวิชา | ชื่อวิชา | อาจารย์ | หมู่เรียน | จำนวน | ภาค | วันสอบ | ช่วงเวลา
-                    const parsedTime = parseImportedTime(cols[7], cols[8]);
-                    const rawRoom = cols[8] && !cols[8].includes('.') && !cols[8].includes(':') ? cols[8] : (cols[9] || '');
-                    importedItems.push({
-                        id: nextId++,
-                        examType: detectedExamType,
-                        code: cols[0] || 'ไม่ระบุรหัส',
-                        subject: cols[1] || 'ไม่ระบุชื่อวิชา',
-                        instructor: cols[2] || 'ไม่ระบุอาจารย์',
-                        group: cols[3] || 'ทั่วไป',
-                        students: parseInt(String(cols[4] || '').replace(/[^\d]/g, ''), 10) || 20,
-                        program: cols[5]?.includes('สมทบ') ? 'สมทบ' : 'ปกติ',
-                        date: cols[6] || 'จันทร์ 24 ส.ค. 69',
-                        startTime: parsedTime.startTime,
-                        duration: parsedTime.duration,
-                        room: rawRoom ? normalizeRoomKey(rawRoom) : '',
-                        note: cols[10] || '',
-                        proctors: ['', '', '', '']
-                    });
-                }
-            });
-
-            if (importedItems.length === 0) {
-                showToast('ไม่พบรูปแบบข้อมูลที่ถูกต้อง กรุณาตรวจสอบคอลัมน์อีกครั้ง', 'error');
+            const items = parsedImportState.previewItems;
+            if (items.length === 0) {
+                showToast('ไม่พบรูปแบบข้อมูลที่ถูกต้อง กรุณาตรวจสอบคอลัมน์ในตารางตัวอย่างอีกครั้ง', 'error');
                 return;
             }
+
+            const replaceAll = document.getElementById('import-replace').checked;
+            let nextId = replaceAll ? 1 : (exams.length > 0 ? Math.max(...exams.map(x => x.id)) + 1 : 1);
+
+            const importedItems = items.map(item => ({
+                id: nextId++,
+                ...item
+            }));
 
             if (replaceAll) {
                 exams = importedItems;
             } else {
                 exams = [...exams, ...importedItems];
+            }
+
+            // หากไฟล์ที่นำเข้ามีระบุภาคเรียน/ปีการศึกษาในหัวตาราง ให้อัปเดตให้อัตโนมัติด้วย
+            if (parsedImportState.detectedTerm) {
+                academicTerm.semester = parsedImportState.detectedTerm.semester;
+                academicTerm.year = parsedImportState.detectedTerm.year;
+                applyTermToUI();
             }
 
             saveState();
