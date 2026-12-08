@@ -621,9 +621,15 @@
 
     </main>
 
+    <!-- Datalists for Smart Autocomplete in Forms -->
+    <datalist id="code-suggestions"></datalist>
+    <datalist id="subject-suggestions"></datalist>
+    <datalist id="instructor-suggestions"></datalist>
+    <datalist id="date-suggestions"></datalist>
+
     <!-- MODAL: ADD / EDIT EXAM SCHEDULE -->
-    <div id="exam-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-8">
+    <div id="exam-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-start justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-auto">
             <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <h3 id="exam-modal-title" class="text-lg font-bold text-slate-800">เพิ่มรายวิชาจัดสอบ</h3>
                 <button onclick="closeExamModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
@@ -636,18 +642,18 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสวิชา *</label>
-                        <input type="text" id="form-code" required placeholder="เช่น GEL 1002" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="form-code" list="code-suggestions" required placeholder="เช่น GEL 1002" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                     </div>
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรายวิชา *</label>
-                        <input type="text" id="form-subject" required placeholder="เช่น ภาษาอังกฤษเพื่ออาชีพในศตวรรษที่ 21" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="form-subject" list="subject-suggestions" required placeholder="เช่น ภาษาอังกฤษเพื่ออาชีพในศตวรรษที่ 21" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-slate-700 mb-1">อาจารย์ผู้สอน *</label>
-                        <input type="text" id="form-instructor" required placeholder="เช่น ผศ.ดร.จินตนา ฉัตรบูรภานันท์" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="form-instructor" list="instructor-suggestions" required placeholder="เช่น ผศ.ดร.จินตนา ฉัตรบูรภานันท์" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภทการสอบ *</label>
@@ -692,7 +698,8 @@
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">วันสอบ *</label>
-                        <input type="text" id="form-date" required placeholder="เช่น จันทร์ 21 ก.ย. 69" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="form-date" list="date-suggestions" required placeholder="เช่น จันทร์ 24 ส.ค. 69" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <div id="quick-date-chips" class="flex flex-wrap gap-1 mt-1.5"></div>
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-700 mb-1">เวลาเริ่มสอบ (ขยับทุก 30 นาที) *</label>
@@ -757,8 +764,8 @@
     </div>
 
     <!-- MODAL: IMPORT CSV / COPY-PASTE FROM GOOGLE SHEETS -->
-    <div id="import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-8">
+    <div id="import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-start justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-auto">
             <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <h3 class="text-lg font-bold text-slate-800">นำเข้าข้อมูลรายวิชาสอบ (Google Sheets / Excel / CSV)</h3>
                 <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
@@ -766,10 +773,13 @@
                 </button>
             </div>
             <div class="p-6 space-y-4">
-                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-xs text-indigo-800 space-y-1">
-                    <p class="font-semibold">คำแนะนำการนำเข้าข้อมูล:</p>
-                    <p>สามารถคัดลอกแถวข้อมูลจาก <strong>Google Sheets หรือ Excel</strong> แล้ววางในช่องด้านล่างได้ทันที (คั่นด้วย Tab หรือ Comma) ตามลำดับคอลัมน์:</p>
-                    <p class="font-mono bg-white/80 p-1.5 rounded border border-indigo-200 text-indigo-950">รหัสวิชา | ชื่อวิชา | อาจารย์ผู้สอน | หมู่เรียน | จำนวน นศ. | ภาค (ปกติ/สมทบ) | วันสอบ | ช่วงเวลา (เช่น 08.30 - 10.00)</p>
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-xs text-indigo-900 space-y-1.5">
+                    <p class="font-bold">รองรับการคัดลอกข้อมูลจาก Google Sheets / Excel ได้ทั้ง 2 รูปแบบโดยอัตโนมัติ:</p>
+                    <div class="font-mono bg-white/90 p-2 rounded border border-indigo-200 text-indigo-950 text-[11px] space-y-1">
+                        <div><strong>รูปแบบที่ 1 (ตรงตามไฟล์ Google Sheets ของคุณ):</strong> ลำดับ | ชื่ออาจารย์ | รหัสวิชา | ชื่อวิชา | หมู่เรียน | จำนวน/คน | ภาค | วันสอบ | เช้า/บ่าย | ห้องสอบ | ช่วงเวลา</div>
+                        <div><strong>รูปแบบที่ 2 (ตารางแบบย่อ):</strong> รหัสวิชา | ชื่อวิชา | อาจารย์ผู้สอน | หมู่เรียน | จำนวน นศ. | ภาค | วันสอบ | ช่วงเวลา</div>
+                    </div>
+                    <p class="text-[11px] text-indigo-700">* หากใน Google Sheets มีการผสานเซลล์ชื่ออาจารย์หรือลำดับไว้ ระบบจะดึงชื่ออาจารย์จากแถวก่อนหน้ามาเติมให้อัตโนมัติครับ</p>
                 </div>
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
@@ -780,7 +790,7 @@
                             <input type="file" accept=".csv,.txt" onchange="handleFileUpload(event)" class="hidden">
                         </label>
                     </div>
-                    <textarea id="import-textarea" rows="6" placeholder="ตัวอย่าง:&#10;GEL 1001&#9;ภาษาอังกฤษทั่วไป&#9;ผศ.ดร.จินตนา ฉัตรบูรภานันท์&#9;โลหะ.1&#9;29&#9;ปกติ&#9;จันทร์ 24 ส.ค. 69&#9;08.30 - 10.00" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                    <textarea id="import-textarea" rows="6" placeholder="วางแถวที่คัดลอกจาก Google Sheets หรือ Excel ลงในช่องนี้ได้เลย..." class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
                 </div>
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
                     <div class="flex flex-wrap items-center gap-4">
@@ -806,8 +816,8 @@
     </div>
 
     <!-- MODAL: ADD NEW ROOM -->
-    <div id="room-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200 my-8">
+    <div id="room-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-start justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200 my-auto">
             <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <h3 class="text-lg font-bold text-slate-800">เพิ่มห้องสอบคงที่ใหม่</h3>
                 <button onclick="closeRoomModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
@@ -836,8 +846,8 @@
     </div>
 
     <!-- MODAL: IMPORT PROCTORS FROM EXCEL / SHEETS -->
-    <div id="proctor-import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-8">
+    <div id="proctor-import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-start justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-auto">
             <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
                 <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
                     <i data-lucide="user-check" class="w-5 h-5 text-indigo-600"></i>
@@ -994,7 +1004,7 @@
         // แปลงและถอดความหมายหมู่เรียน (เช่น "ศป.1", "สป. 1", "หก.3", "ผก. 3", "ออกแบบนิเทศศิลป์.1 สมทบ")
         function parseGroupInfo(groupStr) {
             const raw = String(groupStr || '').trim();
-            if (!raw) return { raw: '', canonical: '', fullLabel: '' };
+            if (!raw) return { raw: '', canonical: '', canonicalUnits: [], fullLabel: '' };
 
             const isPartTime = raw.includes('สมทบ');
             const withoutProgram = raw.replace(/สมทบ/g, '').trim();
@@ -1041,22 +1051,31 @@
             return startA < endB && endA > startB;
         }
 
-        // แปลงข้อความช่วงเวลาจากไฟล์นำเข้า (เช่น "8.30-10.00", "21.00 - 24.00", "เช้า") ให้เป็น startTime & duration
-        function parseImportedTime(rawTime, fallbackSession) {
-            if (!rawTime) {
-                const map = { 'เช้า': '08.30', 'เที่ยง': '11.00', 'บ่าย': '13.00', 'เย็น': '16.30' };
-                return { startTime: map[rawTime] || map[fallbackSession] || '08.30', duration: 90 };
+        // แปลงข้อความช่วงเวลาจากไฟล์นำเข้า (เช่น "8.30-10.00", "9.00 - 10.30", "1.30 ชม", "เช้า") ให้เป็น startTime & duration
+        function parseImportedTime(rawTime, fallbackSession, rawDurationHint = '') {
+            const sessionMap = { 'เช้า': '08.30', 'เที่ยง': '11.00', 'บ่าย': '13.00', 'เย็น': '16.30' };
+            let durationHintMins = null;
+            if (rawDurationHint) {
+                const dStr = String(rawDurationHint);
+                const hmMatch = dStr.match(/(\d+)\s*(?:ชม\.?|ชั่วโมง)\s*(\d+)?/);
+                const dotMatch = dStr.match(/(\d+)[.:](\d{2})\s*(?:ชม|ชั่วโมง)/);
+                if (dotMatch) {
+                    durationHintMins = parseInt(dotMatch[1], 10) * 60 + parseInt(dotMatch[2], 10);
+                } else if (hmMatch) {
+                    durationHintMins = parseInt(hmMatch[1], 10) * 60 + (hmMatch[2] ? parseInt(hmMatch[2], 10) : 0);
+                }
             }
-            const str = String(rawTime).trim();
-            if (['เช้า', 'เที่ยง', 'บ่าย', 'เย็น'].includes(str)) {
-                const map = { 'เช้า': '08.30', 'เที่ยง': '11.00', 'บ่าย': '13.00', 'เย็น': '16.30' };
-                return { startTime: map[str], duration: 90 };
+
+            const str = String(rawTime || '').trim();
+            if (!str || ['เช้า', 'เที่ยง', 'บ่าย', 'เย็น'].includes(str)) {
+                const st = sessionMap[str] || sessionMap[fallbackSession] || '08.30';
+                return { startTime: st, duration: durationHintMins || 90 };
             }
+
             const match = str.match(/(\d{1,2}[:.]\d{2})\s*[-–ถึง]\s*(\d{1,2}[:.]\d{2})/);
             if (match) {
                 const sMins = timeStrToMinutes(match[1]);
                 const eMins = timeStrToMinutes(match[2]);
-                // ปัดเข้าใกล้รอบ 30 นาที อยู่ในช่วง 08.30 (510) ถึง 23.30 (1410)
                 const snappedStart = Math.min(23 * 60 + 30, Math.max(8 * 60 + 30, Math.round(sMins / 30) * 30));
                 const maxAllowedDur = (24 * 60) - snappedStart;
                 const diff = Math.max(30, eMins - snappedStart);
@@ -1068,9 +1087,53 @@
                 const sMins = timeStrToMinutes(singleMatch[1]);
                 const snappedStart = Math.min(23 * 60 + 30, Math.max(8 * 60 + 30, Math.round(sMins / 30) * 30));
                 const maxAllowedDur = (24 * 60) - snappedStart;
-                return { startTime: minutesToTimeStr(snappedStart), duration: Math.min(90, maxAllowedDur) };
+                return { startTime: minutesToTimeStr(snappedStart), duration: Math.min(durationHintMins || 90, maxAllowedDur) };
             }
-            return { startTime: '08.30', duration: 90 };
+            const fallbackStart = sessionMap[fallbackSession] || '08.30';
+            return { startTime: fallbackStart, duration: durationHintMins || 90 };
+        }
+
+        // ตัวแยกแถวจาก Google Sheets / Excel / CSV ที่รองรับเซลล์ขึ้นบรรทัดใหม่ภายในเครื่องหมายคำพูด "..."
+        function parseSpreadsheetRows(rawText) {
+            const delimiter = rawText.includes('\t') ? '\t' : ',';
+            const rows = [];
+            let currentRow = [];
+            let currentCell = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < rawText.length; i++) {
+                const ch = rawText[i];
+                const nextCh = rawText[i + 1];
+
+                if (ch === '"') {
+                    if (inQuotes && nextCh === '"') {
+                        currentCell += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === delimiter && !inQuotes) {
+                    currentRow.push(currentCell.replace(/\s*\n\s*/g, ' / ').trim());
+                    currentCell = '';
+                } else if ((ch === '\n' || (ch === '\r' && nextCh === '\n')) && !inQuotes) {
+                    if (ch === '\r') i++;
+                    currentRow.push(currentCell.replace(/\s*\n\s*/g, ' / ').trim());
+                    if (currentRow.some(c => c !== '')) {
+                        rows.push(currentRow);
+                    }
+                    currentRow = [];
+                    currentCell = '';
+                } else {
+                    currentCell += ch;
+                }
+            }
+            if (currentCell !== '' || currentRow.length > 0) {
+                currentRow.push(currentCell.replace(/\s*\n\s*/g, ' / ').trim());
+                if (currentRow.some(c => c !== '')) {
+                    rows.push(currentRow);
+                }
+            }
+            return rows;
         }
 
         // ==========================================
@@ -1866,13 +1929,11 @@
                 return;
             }
 
-            const lines = raw.split(/\r?\n/).filter(l => l.trim() !== '');
+            const lines = parseSpreadsheetRows(raw);
             let matchedRoomsCount = 0;
             let updatedExamsCount = 0;
 
-            lines.forEach((line, idx) => {
-                const delimiter = line.includes('\t') ? '\t' : ',';
-                const cols = line.split(delimiter).map(c => c.trim().replace(/^"|"$/g, ''));
+            lines.forEach((cols, idx) => {
                 if (cols.length < 2) return;
 
                 // ข้ามแถวหัวตาราง
@@ -2436,6 +2497,25 @@
             showToast(`เปลี่ยนประเภทการสอบ ${exam.code} (${exam.group}) เป็น "สอบ${newType}" แล้ว`, 'success');
         }
 
+        function populateFormDatalists() {
+            const codes = [...new Set(exams.map(e => e.code).filter(Boolean))];
+            const subjects = [...new Set(exams.map(e => e.subject).filter(Boolean))];
+            const instructors = [...new Set(exams.map(e => e.instructor).filter(Boolean))];
+            const dates = [...new Set(exams.map(e => e.date).filter(Boolean))];
+
+            document.getElementById('code-suggestions').innerHTML = codes.map(v => `<option value="${v.replace(/"/g, '&quot;')}">`).join('');
+            document.getElementById('subject-suggestions').innerHTML = subjects.map(v => `<option value="${v.replace(/"/g, '&quot;')}">`).join('');
+            document.getElementById('instructor-suggestions').innerHTML = instructors.map(v => `<option value="${v.replace(/"/g, '&quot;')}">`).join('');
+            document.getElementById('date-suggestions').innerHTML = dates.map(v => `<option value="${v.replace(/"/g, '&quot;')}">`).join('');
+
+            const chipsContainer = document.getElementById('quick-date-chips');
+            if (chipsContainer) {
+                chipsContainer.innerHTML = dates.slice(0, 5).map(d =>
+                    `<button type="button" onclick="document.getElementById('form-date').value='${d.replace(/'/g, "\\'")}'" class="px-2 py-0.5 text-[11px] bg-slate-100 hover:bg-indigo-100 hover:text-indigo-700 text-slate-600 rounded-md border border-slate-200 transition-colors">${d}</button>`
+                ).join('');
+            }
+        }
+
         function openAddExamModal() {
             document.getElementById('exam-modal-title').textContent = 'เพิ่มรายวิชาจัดสอบใหม่';
             document.getElementById('exam-form').reset();
@@ -2446,6 +2526,15 @@
             document.getElementById('form-proctor-3').value = '';
             document.getElementById('form-proctor-4').value = '';
             populateExamModalSelects();
+            populateFormDatalists();
+
+            // เติมวันสอบให้อัตโนมัติจากวันสอบที่เลือกกรองอยู่หรือวันสอบแรกในตาราง เพื่อความรวดเร็ว
+            const currentFilterDate = document.getElementById('filter-date')?.value;
+            const defaultDate = (currentFilterDate && currentFilterDate !== 'ALL')
+                ? currentFilterDate
+                : (exams[0]?.date || 'จันทร์ 24 ส.ค. 69');
+            document.getElementById('form-date').value = defaultDate;
+
             document.getElementById('form-start-time').value = '08.30';
             updateDurationOptionsForStartTime();
             document.getElementById('form-duration').value = '90';
@@ -2460,6 +2549,7 @@
             if (!exam) return;
             document.getElementById('exam-modal-title').textContent = 'แก้ไขข้อมูลรายวิชาสอบ';
             populateExamModalSelects();
+            populateFormDatalists();
 
             document.getElementById('form-exam-id').value = exam.id;
             document.getElementById('form-code').value = exam.code;
@@ -2470,7 +2560,9 @@
             document.getElementById('form-group').value = exam.group;
             document.getElementById('form-students').value = exam.students;
             document.getElementById('form-date').value = exam.date;
-            document.getElementById('form-start-time').value = exam.startTime || '08.30';
+
+            const normalizedStart = minutesToTimeStr(timeStrToMinutes(exam.startTime || '08.30'));
+            document.getElementById('form-start-time').value = normalizedStart;
             updateDurationOptionsForStartTime();
             document.getElementById('form-duration').value = String(exam.duration || 90);
             document.getElementById('form-room').value = exam.room || '';
@@ -2591,7 +2683,7 @@
                 group: document.getElementById('form-group').value.trim(),
                 students: parseInt(document.getElementById('form-students').value, 10) || 0,
                 date: document.getElementById('form-date').value.trim(),
-                startTime: document.getElementById('form-start-time').value,
+                startTime: document.getElementById('form-start-time').value || '08.30',
                 duration: parseInt(document.getElementById('form-duration').value, 10) || 90,
                 room: document.getElementById('form-room').value,
                 note: document.getElementById('form-note').value.trim(),
@@ -2611,6 +2703,12 @@
                 const newId = exams.length > 0 ? Math.max(...exams.map(x => x.id)) + 1 : 1;
                 exams.push({ id: newId, ...payload });
                 showToast('เพิ่มรายวิชาสอบใหม่เรียบร้อยแล้ว', 'success');
+
+                // หากตัวกรองปัจจุบันจะซ่อนรายการใหม่ที่เพิ่งเพิ่ม ให้ปลดตัวกรองเพื่อให้เห็นแถวใหม่ทันที
+                const fDateEl = document.getElementById('filter-date');
+                const fStatusEl = document.getElementById('filter-status');
+                if (fDateEl && fDateEl.value !== 'ALL' && fDateEl.value !== payload.date) fDateEl.value = 'ALL';
+                if (fStatusEl && fStatusEl.value !== 'ALL') fStatusEl.value = 'ALL';
             }
 
             saveState();
@@ -2732,26 +2830,82 @@
                 return;
             }
 
-            const lines = raw.split(/\r?\n/).filter(l => l.trim() !== '');
+            const lines = parseSpreadsheetRows(raw);
             const replaceAll = document.getElementById('import-replace').checked;
             const defaultExamType = document.getElementById('import-default-exam-type')?.value || 'ปลายภาค';
             const importedItems = [];
             let nextId = replaceAll ? 1 : (exams.length > 0 ? Math.max(...exams.map(x => x.id)) + 1 : 1);
+            let lastInstructor = '';
 
-            lines.forEach((line, index) => {
-                const delimiter = line.includes('\t') ? '\t' : ',';
-                const cols = line.split(delimiter).map(c => c.trim().replace(/^"|"$/g, ''));
-
-                if (index === 0 && (cols[0].includes('รหัส') || cols[0].includes('ลำดับ') || cols[1]?.includes('รหัส'))) {
+            lines.forEach((cols, index) => {
+                // ข้ามแถวหัวตาราง
+                if (index === 0 && (cols[0]?.includes('รหัส') || cols[0]?.includes('ลำดับ') || cols[1]?.includes('ชื่อ') || cols[2]?.includes('รหัส'))) {
                     return;
                 }
 
-                if (cols.length >= 4) {
+                if (cols.length < 4) return;
+
+                const rowJoined = cols.join(' ');
+                const detectedExamType = rowJoined.includes('กลางภาค')
+                    ? 'กลางภาค'
+                    : (rowJoined.includes('ปลายภาค') ? 'ปลายภาค' : defaultExamType);
+
+                // ตรวจสอบว่าเป็นรูปแบบ Google Sheets ของผู้ใช้ (มีคอลัมน์ลำดับ/อาจารย์นำหน้า หรือรหัสวิชาอยู่คอลัมน์ที่ 2–3)
+                const isCourseCodePattern = (str) => /^[A-Za-z]{2,4}\s*\d{3,4}/.test(String(str || '').trim());
+                const isSheetFormat =
+                    isCourseCodePattern(cols[2]) ||
+                    isCourseCodePattern(cols[1]) ||
+                    /^\d+$/.test(cols[0]) ||
+                    (cols[0] === '' && cols.length >= 6);
+
+                if (isSheetFormat) {
+                    // จัดตำแหน่งคอลัมน์กรณีมีหรือไม่มีคอลัมน์ "ลำดับ" นำหน้า
+                    const hasOrderCol = isCourseCodePattern(cols[2]) || /^\d+$/.test(cols[0]) || (cols[0] === '' && cols.length >= 6);
+                    const offset = hasOrderCol ? 0 : -1;
+
+                    const rawInstructor = (cols[1 + offset] || '').trim();
+                    if (rawInstructor) lastInstructor = rawInstructor;
+
+                    const code = (cols[2 + offset] || '').trim() || 'ไม่ระบุรหัส';
+                    const subject = (cols[3 + offset] || '').trim() || 'ไม่ระบุชื่อวิชา';
+                    const group = (cols[4 + offset] || '').trim() || 'ทั่วไป';
+                    const studentsNum = parseInt(String(cols[5 + offset] || '').replace(/[^\d]/g, ''), 10) || 20;
+                    const program = (cols[6 + offset] || '').includes('สมทบ') ? 'สมทบ' : 'ปกติ';
+                    const dateVal = (cols[7 + offset] || '').trim() || 'จันทร์ 24 ส.ค. 69';
+                    const sessionHint = (cols[8 + offset] || '').trim();
+                    const rawRoom = (cols[9 + offset] || '').trim();
+                    const timeRangeCol = (cols[10 + offset] || '').trim();
+                    const durationCol = (cols[11 + offset] || '').trim();
+                    const noteCol = (cols[12 + offset] || '').trim();
+
+                    // ข้ามรายการที่เป็น "นอกตาราง" หากไม่มีวันสอบจริง
+                    if (dateVal === 'นอกตาราง' && !timeRangeCol) return;
+
+                    const parsedTime = parseImportedTime(timeRangeCol || sessionHint, sessionHint, durationCol);
+                    const normalizedRoom = (rawRoom && !['นอกตาราง', 'ในตาราง', '-'].includes(rawRoom))
+                        ? normalizeRoomKey(rawRoom)
+                        : '';
+
+                    importedItems.push({
+                        id: nextId++,
+                        examType: detectedExamType,
+                        code,
+                        subject,
+                        instructor: lastInstructor || 'ไม่ระบุอาจารย์',
+                        group,
+                        students: studentsNum,
+                        program,
+                        date: dateVal === 'นอกตาราง' ? 'นอกตารางสอบ' : dateVal,
+                        startTime: parsedTime.startTime,
+                        duration: parsedTime.duration,
+                        room: normalizedRoom,
+                        note: noteCol,
+                        proctors: ['', '', '', '']
+                    });
+                } else {
+                    // รูปแบบมาตรฐาน 8 คอลัมน์: รหัสวิชา | ชื่อวิชา | อาจารย์ | หมู่เรียน | จำนวน | ภาค | วันสอบ | ช่วงเวลา
                     const parsedTime = parseImportedTime(cols[7], cols[8]);
-                    const rowJoined = cols.join(' ');
-                    const detectedExamType = rowJoined.includes('กลางภาค')
-                        ? 'กลางภาค'
-                        : (rowJoined.includes('ปลายภาค') ? 'ปลายภาค' : defaultExamType);
+                    const rawRoom = cols[8] && !cols[8].includes('.') && !cols[8].includes(':') ? cols[8] : (cols[9] || '');
                     importedItems.push({
                         id: nextId++,
                         examType: detectedExamType,
@@ -2759,12 +2913,12 @@
                         subject: cols[1] || 'ไม่ระบุชื่อวิชา',
                         instructor: cols[2] || 'ไม่ระบุอาจารย์',
                         group: cols[3] || 'ทั่วไป',
-                        students: parseInt(cols[4], 10) || 20,
+                        students: parseInt(String(cols[4] || '').replace(/[^\d]/g, ''), 10) || 20,
                         program: cols[5]?.includes('สมทบ') ? 'สมทบ' : 'ปกติ',
-                        date: cols[6] || 'จันทร์ 21 ก.ย. 69',
+                        date: cols[6] || 'จันทร์ 24 ส.ค. 69',
                         startTime: parsedTime.startTime,
                         duration: parsedTime.duration,
-                        room: cols[8] && !cols[8].includes('.') && !cols[8].includes(':') ? cols[8] : (cols[9] || ''),
+                        room: rawRoom ? normalizeRoomKey(rawRoom) : '',
                         note: cols[10] || '',
                         proctors: ['', '', '', '']
                     });
