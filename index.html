@@ -1,0 +1,2877 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบบริหารจัดการและจัดห้องสอบ | Exam Room Scheduling System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun for clean Thai typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Sarabun', 'sans-serif'],
+                        heading: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        h1, h2, h3, h4, .font-heading {
+            font-family: 'Prompt', sans-serif;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Print Styles */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+            body {
+                background-color: white !important;
+                font-size: 12pt;
+            }
+            .no-print {
+                display: none !important;
+            }
+            .print-only {
+                display: block !important;
+            }
+            .print-full-width {
+                width: 100% !important;
+                max-width: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                box-shadow: none !important;
+                border: none !important;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+            }
+            th, td {
+                border: 1px solid #cbd5e1 !important;
+                padding: 6px 8px !important;
+            }
+            /* โหมดพิมพ์เฉพาะใบปะหน้าข้อสอบ A4 2 แผ่น */
+            body.printing-coversheet header,
+            body.printing-coversheet .print-only,
+            body.printing-coversheet main > section:not(#view-coversheet),
+            body.printing-coversheet #coversheet-controls {
+                display: none !important;
+            }
+            body.printing-coversheet main {
+                max-width: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            body.printing-coversheet #view-coversheet {
+                display: block !important;
+            }
+            body.printing-coversheet .cover-sheet-page {
+                box-shadow: none !important;
+                border: none !important;
+                margin: 0 !important;
+                padding: 4mm 6mm !important;
+                width: 100% !important;
+                max-width: none !important;
+                min-height: 268mm !important;
+                page-break-after: always;
+                break-after: page;
+            }
+            body.printing-coversheet .cover-sheet-page:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+            body.printing-coversheet .cover-form-table th,
+            body.printing-coversheet .cover-form-table td {
+                border: 1px solid #0f172a !important;
+            }
+        }
+        /* Preview Styling for A4 Cover Sheets */
+        .cover-sheet-page {
+            font-family: 'Sarabun', sans-serif;
+            color: #0f172a;
+            background: #ffffff;
+        }
+        .dotted-fill {
+            display: inline-block;
+            border-bottom: 1px dotted #334155;
+            padding: 0 6px;
+            text-align: center;
+            font-weight: 600;
+            color: #0f172a;
+            line-height: 1.35;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between py-3 gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="bg-indigo-600 text-white p-2.5 rounded-xl shadow-sm">
+                        <i data-lucide="calendar-check" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">ระบบจัดห้องสอบอัจฉริยะ</h1>
+                            <div class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200 shadow-2xs" title="คลิกเพื่อเปลี่ยนภาคการศึกษาและปีการศึกษา">
+                                <span>ภาคเรียนที่</span>
+                                <select id="global-semester" onchange="updateGlobalTerm()" class="bg-white border border-indigo-200 rounded-md px-1.5 py-0.5 text-indigo-700 font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500 cursor-pointer">
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                    <option value="3">3 (ฤดูร้อน)</option>
+                                </select>
+                                <span>/</span>
+                                <input type="text" id="global-year" value="2569" onchange="updateGlobalTerm()" oninput="updateGlobalTerm()" maxlength="4" class="w-14 bg-white border border-indigo-200 rounded-md px-1.5 py-0.5 text-center text-indigo-700 font-bold focus:outline-none focus:ring-1 focus:ring-indigo-500" title="ระบุปีการศึกษา พ.ศ. เช่น 2569, 2570">
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-0.5">งานบริการการศึกษาและวัดผล • บริหารจัดการห้องสอบ ความจุที่นั่ง และใบปะหน้าข้อสอบ</p>
+                    </div>
+                </div>
+
+                <!-- Main Action Toolbar -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <button onclick="autoAssignRooms()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm transition-all active:scale-95">
+                        <i data-lucide="wand-2" class="w-4 h-4"></i>
+                        <span>จัดห้องสอบอัตโนมัติ</span>
+                    </button>
+                    <button onclick="openAddExamModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-sm transition-all active:scale-95">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                        <span>เพิ่มวิชาสอบ</span>
+                    </button>
+                    <button onclick="openImportModal()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium rounded-xl transition-all">
+                        <i data-lucide="upload" class="w-4 h-4 text-slate-500"></i>
+                        <span class="hidden sm:inline">นำเข้า CSV/Sheets</span>
+                    </button>
+                    <div class="relative inline-block text-left">
+                        <button onclick="exportToCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium rounded-xl transition-all" title="ส่งออกเป็นไฟล์ CSV">
+                            <i data-lucide="download" class="w-4 h-4 text-slate-500"></i>
+                            <span class="hidden sm:inline">ส่งออก CSV</span>
+                        </button>
+                    </div>
+                    <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-sm font-medium rounded-xl transition-all" title="พิมพ์ตารางสอบ">
+                        <i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Navigation Tabs -->
+            <div class="flex space-x-1 overflow-x-auto pt-1 border-t border-slate-100">
+                <button onclick="switchTab('schedule')" id="tab-schedule" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap transition-colors">
+                    <i data-lucide="table" class="w-4 h-4"></i>
+                    <span>ตารางจัดห้องสอบ</span>
+                    <span id="badge-total-exams" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-indigo-100 text-indigo-700">0</span>
+                </button>
+                <button onclick="switchTab('matrix')" id="tab-matrix" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i>
+                    <span>ผังการใช้ห้องรายวัน/รอบ</span>
+                </button>
+                <button onclick="switchTab('rooms')" id="tab-rooms" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors">
+                    <i data-lucide="building-2" class="w-4 h-4"></i>
+                    <span>จัดการห้องสอบคงที่</span>
+                    <span id="badge-active-rooms" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-slate-100 text-slate-600">0</span>
+                </button>
+                <button onclick="switchTab('majors')" id="tab-majors" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors">
+                    <i data-lucide="book-open" class="w-4 h-4"></i>
+                    <span>รหัสสาขา/หมู่เรียน</span>
+                </button>
+                <button onclick="switchTab('proctors')" id="tab-proctors" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>กรรมการกำกับห้องสอบ</span>
+                </button>
+                <button onclick="switchTab('coversheet')" id="tab-coversheet" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-700 whitespace-nowrap transition-colors">
+                    <i data-lucide="file-text" class="w-4 h-4"></i>
+                    <span>ใบปะหน้าข้อสอบ (2 แผ่น)</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Print Header (Only visible when printing) -->
+    <div class="hidden print-only p-4 text-center border-b-2 border-slate-800 mb-4">
+        <h1 class="text-xl font-bold">ตารางประกาศจัดห้องสอบประจำภาคการศึกษาที่ <span id="print-term-label">1/2569</span></h1>
+        <p class="text-sm text-slate-600">กองบริการการศึกษา • ข้อมูล ณ วันที่ <span id="print-date"></span></p>
+    </div>
+
+    <!-- Main Content Container -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- Toast / Notification Banner -->
+        <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-md w-full pointer-events-none"></div>
+
+        <!-- Overview Dashboard Cards -->
+        <section class="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 no-print">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">รายวิชา/หมู่สอบทั้งหมด</p>
+                    <p id="stat-total" class="text-2xl font-bold text-slate-800 mt-1 font-heading">0</p>
+                    <p class="text-xs text-slate-400 mt-0.5">รายการสอบ</p>
+                </div>
+                <div class="p-3 bg-indigo-50 text-indigo-600 rounded-xl">
+                    <i data-lucide="layers" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">จัดห้องสอบเรียบร้อย</p>
+                    <p id="stat-assigned" class="text-2xl font-bold text-emerald-600 mt-1 font-heading">0</p>
+                    <p id="stat-assigned-pct" class="text-xs text-emerald-600 mt-0.5">0% ของทั้งหมด</p>
+                </div>
+                <div class="p-3 bg-emerald-50 text-emerald-600 rounded-xl">
+                    <i data-lucide="check-circle-2" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">ยังไม่ระบุห้องสอบ</p>
+                    <p id="stat-unassigned" class="text-2xl font-bold text-amber-600 mt-1 font-heading">0</p>
+                    <p class="text-xs text-slate-400 mt-0.5">รอการจัดสรร</p>
+                </div>
+                <div class="p-3 bg-amber-50 text-amber-600 rounded-xl">
+                    <i data-lucide="clock" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">แจ้งเตือนความจุ/ชนกัน</p>
+                    <p id="stat-conflicts" class="text-2xl font-bold text-rose-600 mt-1 font-heading">0</p>
+                    <p class="text-xs text-rose-500 mt-0.5">รายการที่ต้องตรวจสอบ</p>
+                </div>
+                <div class="p-3 bg-rose-50 text-rose-600 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+            </div>
+
+            <div class="col-span-2 lg:col-span-1 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-slate-500">นักศึกษาเข้าสอบรวม</p>
+                    <p id="stat-students" class="text-2xl font-bold text-slate-800 mt-1 font-heading">0</p>
+                    <p class="text-xs text-slate-400 mt-0.5">ที่นั่งสอบรวม</p>
+                </div>
+                <div class="p-3 bg-sky-50 text-sky-600 rounded-xl">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 1: EXAM SCHEDULE TABLE VIEW -->
+        <section id="view-schedule" class="space-y-4">
+            <!-- Filter & Search Controls -->
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3 no-print">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3">
+                    <!-- Search Input -->
+                    <div class="lg:col-span-2 relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+                        <input type="text" id="filter-search" oninput="renderScheduleTable()" placeholder="ค้นหารหัสวิชา, ชื่อวิชา, อาจารย์, หมู่เรียน..." class="w-full pl-10 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                    </div>
+
+                    <!-- Exam Type Filter (Midterm / Final) -->
+                    <div>
+                        <select id="filter-exam-type" onchange="renderScheduleTable()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ALL">📝 ทุกประเภทการสอบ</option>
+                            <option value="กลางภาค">สอบกลางภาค</option>
+                            <option value="ปลายภาค">สอบปลายภาค</option>
+                        </select>
+                    </div>
+
+                    <!-- Date Filter -->
+                    <div>
+                        <select id="filter-date" onchange="renderScheduleTable()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ALL">📅 ทุกวันสอบ</option>
+                        </select>
+                    </div>
+
+                    <!-- Session Filter -->
+                    <div>
+                        <select id="filter-session" onchange="renderScheduleTable()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ALL">⏰ ทุกรอบ/ช่วงเวลาสอบ</option>
+                            <option value="เช้า">รอบเช้า (08.30 - 10.30)</option>
+                            <option value="เที่ยง">รอบเที่ยง (11.00 - 12.30)</option>
+                            <option value="บ่าย">รอบบ่าย (13.00 - 15.30)</option>
+                            <option value="เย็น">รอบเย็น/ค่ำ (16.00 - 24.00)</option>
+                        </select>
+                    </div>
+
+                    <!-- Program Filter -->
+                    <div>
+                        <select id="filter-program" onchange="renderScheduleTable()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ALL">🎓 ทุกภาค (ปกติ/สมทบ)</option>
+                            <option value="ปกติ">ภาคปกติ</option>
+                            <option value="สมทบ">ภาคสมทบ</option>
+                        </select>
+                    </div>
+
+                    <!-- Status Filter -->
+                    <div>
+                        <select id="filter-status" onchange="renderScheduleTable()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ALL">📌 ทุกสถานะ</option>
+                            <option value="ASSIGNED">✅ จัดห้องแล้ว</option>
+                            <option value="UNASSIGNED">⏳ ยังไม่จัดห้อง</option>
+                            <option value="CONFLICT">⚠️ พบปัญหา/เกินความจุ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Quick Bulk Actions & Legend -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs text-slate-500">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> ปกติ / จัดห้องเรียบร้อย</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> รอจัดห้องสอบ</span>
+                        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> เกินความจุห้อง / หมู่เรียนชั้นปีเดียวกันสอบชนกัน</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="clearAllRooms()" class="text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors font-medium">
+                            ล้างการจัดห้องทั้งหมด
+                        </button>
+                        <button onclick="resetDemoData()" class="text-slate-600 hover:text-slate-800 hover:bg-slate-100 px-2.5 py-1 rounded-lg transition-colors">
+                            คืนค่าข้อมูลตัวอย่างเริ่มต้น
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Schedule Data Table -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden print-full-width">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                                <th class="py-3.5 px-3 text-center w-12">ลำดับ</th>
+                                <th class="py-3.5 px-3">วันสอบ / รอบเวลา</th>
+                                <th class="py-3.5 px-3">รหัสวิชา - ชื่อวิชา</th>
+                                <th class="py-3.5 px-3">หมู่เรียน / ภาค</th>
+                                <th class="py-3.5 px-3 text-center">นศ. (คน)</th>
+                                <th class="py-3.5 px-3">อาจารย์ผู้สอน</th>
+                                <th class="py-3.5 px-3 w-56">ห้องสอบที่จัด (ความจุคงเหลือ)</th>
+                                <th class="py-3.5 px-3">สถานะ / หมายเหตุ</th>
+                                <th class="py-3.5 px-3 text-right no-print w-20">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="schedule-table-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rows rendered dynamically via JS -->
+                        </tbody>
+                    </table>
+                </div>
+                <div id="empty-schedule-state" class="hidden py-12 text-center">
+                    <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 text-slate-400 mb-3">
+                        <i data-lucide="search-x" class="w-6 h-6"></i>
+                    </div>
+                    <h3 class="text-base font-medium text-slate-700">ไม่พบรายการวิชาสอบที่ตรงกับเงื่อนไข</h3>
+                    <p class="text-sm text-slate-500 mt-1">ลองปรับตัวกรองการค้นหา หรือเพิ่มรายวิชาสอบใหม่</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: ROOM UTILIZATION & MATRIX VIEW -->
+        <section id="view-matrix" class="hidden space-y-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800">ผังการใช้ห้องรายวันและช่วงเวลา (Room Utilization)</h2>
+                    <p class="text-xs text-slate-500">ตรวจสอบจำนวนที่นั่งที่ใช้ไปและการจัดสอบร่วมห้องในแต่ละช่วงเวลา (ตรวจจับเวลาเหลื่อมซ้อนอัตโนมัติ)</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="matrix-date" onchange="renderRoomMatrix()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    </select>
+                    <select id="matrix-timeslot" onchange="renderRoomMatrix()" class="px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <!-- Time slots generated dynamically from 08.30 stepping 30 mins -->
+                    </select>
+                </div>
+            </div>
+
+            <!-- Room Cards Grid -->
+            <div id="room-matrix-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Room Utilization Cards rendered dynamically -->
+            </div>
+        </section>
+
+        <!-- TAB 3: STATIC EXAM ROOMS CONFIGURATION -->
+        <section id="view-rooms" class="hidden space-y-4">
+            <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800">ข้อมูลห้องสอบคงที่ (อ้างอิงเอกสาร: จำนวนห้อง แก้ไข 69)</h2>
+                        <p class="text-sm text-slate-500">กำหนดความจุที่นั่งสอบสูงสุดของแต่ละห้อง และเปิด/ปิดการใช้งานห้องสอบ</p>
+                    </div>
+                    <button onclick="openAddRoomModal()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm transition-all self-start">
+                        <i data-lucide="plus" class="w-4 h-4"></i>
+                        <span>เพิ่มห้องสอบใหม่</span>
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto mt-4">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                                <th class="py-3 px-4 w-16 text-center">ลำดับ</th>
+                                <th class="py-3 px-4">ชื่อห้องสอบ</th>
+                                <th class="py-3 px-4">ประเภทพื้นที่</th>
+                                <th class="py-3 px-4 w-44 text-center">ความจุที่นั่งสอบ (คน)</th>
+                                <th class="py-3 px-4 text-center w-36">สถานะใช้งาน</th>
+                                <th class="py-3 px-4">หมายเหตุ</th>
+                                <th class="py-3 px-4 text-right w-24">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rooms-config-body" class="divide-y divide-slate-100 text-sm">
+                            <!-- Rooms rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: MAJOR / GROUP CODES REFERENCE -->
+        <section id="view-majors" class="hidden space-y-4">
+            <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+                <div class="pb-4 border-b border-slate-100">
+                    <h2 class="text-lg font-bold text-slate-800">ฐานข้อมูลรหัสสาขาวิชาและอักษรย่อหมู่เรียน (14 สาขาวิชา)</h2>
+                    <p class="text-sm text-slate-500">ใช้สำหรับอ้างอิงและตรวจสอบความซ้ำซ้อนของตารางสอบนักศึกษาแต่ละหมู่เรียน</p>
+                </div>
+                <div id="majors-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-4">
+                    <!-- Majors rendered dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 5: PROCTORS MANAGEMENT & EXCEL IMPORT -->
+        <section id="view-proctors" class="hidden space-y-4">
+            <div class="bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="user-check" class="w-5 h-5 text-indigo-600"></i>
+                            <span>จัดการรายชื่อกรรมการกำกับห้องสอบ (สำหรับพิมพ์ลงใบปะหน้าทั้ง 2 แผ่น)</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">กรอกรายชื่อกรรมการกำกับห้องสอบ 1–4 รายห้อง/ช่วงเวลา หรือคัดลอกข้อมูลจากไฟล์ Excel มาวางได้ทันที</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openProctorImportModal()" class="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium rounded-xl shadow-sm transition-all active:scale-95">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>วางข้อมูลจาก Excel กรรมการคุมสอบ</span>
+                        </button>
+                        <button onclick="clearAllProctors()" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 text-sm font-medium rounded-xl transition-all">
+                            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                            <span>ล้างรายชื่อกรรมการทั้งหมด</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter by Date for Proctors -->
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold text-slate-600">กรองตามวันสอบ:</span>
+                        <select id="proctor-filter-date" onchange="renderProctorsTable()" class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <option value="ALL">ทุกวันสอบ</option>
+                        </select>
+                        <input type="text" id="proctor-search" oninput="renderProctorsTable()" placeholder="ค้นหาห้องสอบ, รายวิชา, ชื่อกรรมการ..." class="px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 w-56">
+                    </div>
+                    <div class="text-xs text-slate-500">
+                        * ระบบจะบันทึกรายชื่อกรรมการลงในทุกรายวิชาที่สอบในห้องและช่วงเวลาเดียวกันโดยอัตโนมัติ
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase">
+                                <th class="py-3 px-3 w-36">วันสอบ / เวลา</th>
+                                <th class="py-3 px-3 w-28">ห้องสอบ</th>
+                                <th class="py-3 px-3">รายวิชา / หมู่เรียนในห้องนี้</th>
+                                <th class="py-3 px-3">กรรมการคนที่ 1</th>
+                                <th class="py-3 px-3">กรรมการคนที่ 2</th>
+                                <th class="py-3 px-3">กรรมการคนที่ 3</th>
+                                <th class="py-3 px-3">กรรมการคนที่ 4</th>
+                                <th class="py-3 px-3 text-center w-20">ใบปะหน้า</th>
+                            </tr>
+                        </thead>
+                        <tbody id="proctors-table-body" class="divide-y divide-slate-100 text-xs sm:text-sm">
+                            <!-- Proctor slots rendered dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+                <datalist id="proctor-name-suggestions"></datalist>
+            </div>
+        </section>
+
+        <!-- TAB 6: EXAM COVER SHEETS (2-PAGE PRINT GENERATOR) -->
+        <section id="view-coversheet" class="hidden space-y-5">
+            <!-- Control Bar (Hidden when printing) -->
+            <div id="coversheet-controls" class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4 no-print">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-3 border-b border-slate-100">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <i data-lucide="file-text" class="w-5 h-5 text-indigo-600"></i>
+                            <span>ระบบสร้างใบปะหน้าข้อสอบอัตโนมัติ (2 แผ่น / รายการ)</span>
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">ดึงข้อมูลรายวิชา สาขา ชั้นปี วัน-เวลาสอบ ห้องสอบ จำนวนนักศึกษา และรายชื่อกรรมการกำกับห้องสอบลงในแบบฟอร์ม</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 shrink-0">
+                        <button onclick="openProctorImportModal()" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-medium rounded-xl shadow-sm transition-all active:scale-95">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            <span>นำเข้ากรรมการจาก Excel</span>
+                        </button>
+                        <button onclick="printCoverSheets()" class="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-xl shadow-sm transition-all active:scale-95">
+                            <i data-lucide="printer" class="w-4 h-4"></i>
+                            <span>สั่งพิมพ์ใบปะหน้า (A4)</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                    <div class="lg:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">เลือกรายการที่ต้องการพิมพ์</label>
+                        <select id="cs-exam-select" onchange="onCoverSheetExamChange()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <!-- Populated dynamically -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภทการสอบ</label>
+                        <select id="cs-exam-type" onchange="renderCoverSheetPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="AUTO" selected>ตามที่ระบุในรายวิชา (แนะนำ)</option>
+                            <option value="midterm">บังคับเป็น: กลางภาค</option>
+                            <option value="final">บังคับเป็น: ปลายภาค</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ภาคการศึกษา / ปี</label>
+                        <div class="flex gap-1.5">
+                            <input type="text" id="cs-semester" value="1" oninput="syncTermFromCoverSheet()" class="w-14 px-2 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-center font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none" title="ภาคการศึกษา">
+                            <input type="text" id="cs-year" value="2569" oninput="syncTermFromCoverSheet()" class="w-full px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-center font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none" title="ปีการศึกษา">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่ออาคาร (แผ่นที่ 2)</label>
+                        <input type="text" id="cs-building" placeholder="อัตโนมัติตามห้องสอบ" oninput="renderCoverSheetPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ข้อสอบสำรอง (+ชุด)</label>
+                        <input type="number" id="cs-extra-sets" value="0" min="0" max="50" oninput="renderCoverSheetPreview()" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm text-center font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Quick Inline Proctor Editor for Single Selected Exam -->
+                <div id="cs-single-proctor-editor" class="hidden pt-3 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                            <i data-lucide="users" class="w-3.5 h-3.5 text-indigo-600"></i>
+                            <span>รายชื่อกรรมการกำกับห้องสอบของชุดนี้ (พิมพ์แสดงผลทันทีในแผ่นที่ 1 และ 2):</span>
+                        </span>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <input type="text" id="cs-proctor-1" list="proctor-name-suggestions" oninput="updateSelectedExamProctorsLive()" placeholder="1. ชื่อ-สกุล กรรมการคนที่ 1" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="cs-proctor-2" list="proctor-name-suggestions" oninput="updateSelectedExamProctorsLive()" placeholder="2. ชื่อ-สกุล กรรมการคนที่ 2" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="cs-proctor-3" list="proctor-name-suggestions" oninput="updateSelectedExamProctorsLive()" placeholder="3. ชื่อ-สกุล กรรมการคนที่ 3" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="cs-proctor-4" list="proctor-name-suggestions" oninput="updateSelectedExamProctorsLive()" placeholder="4. ชื่อ-สกุล กรรมการคนที่ 4" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live A4 Preview Area -->
+            <div id="coversheet-preview-container" class="space-y-8 flex flex-col items-center">
+                <!-- 2 A4 Cover Sheets rendered dynamically here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: ADD / EDIT EXAM SCHEDULE -->
+    <div id="exam-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-8">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 id="exam-modal-title" class="text-lg font-bold text-slate-800">เพิ่มรายวิชาจัดสอบ</h3>
+                <button onclick="closeExamModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form id="exam-form" onsubmit="saveExamForm(event)" class="p-6 space-y-4">
+                <input type="hidden" id="form-exam-id">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">รหัสวิชา *</label>
+                        <input type="text" id="form-code" required placeholder="เช่น GEL 1002" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อรายวิชา *</label>
+                        <input type="text" id="form-subject" required placeholder="เช่น ภาษาอังกฤษเพื่ออาชีพในศตวรรษที่ 21" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">อาจารย์ผู้สอน *</label>
+                        <input type="text" id="form-instructor" required placeholder="เช่น ผศ.ดร.จินตนา ฉัตรบูรภานันท์" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ประเภทการสอบ *</label>
+                        <select id="form-exam-type" required class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50/40 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="กลางภาค">สอบกลางภาค</option>
+                            <option value="ปลายภาค">สอบปลายภาค</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ภาคการศึกษา *</label>
+                        <select id="form-program" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="ปกติ">ภาคปกติ</option>
+                            <option value="สมทบ">ภาคสมทบ</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">หมู่เรียน (Group) *</label>
+                        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                            <input type="text" id="form-group" oninput="updateGroupPreview()" required placeholder="เช่น ศป.1, หก.3, นิเทศ.1" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <select id="form-major-helper" onchange="applyMajorYearHelper()" class="px-2 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-600 max-w-[140px]">
+                                <option value="">เลือกสาขา...</option>
+                            </select>
+                            <select id="form-year-helper" onchange="applyMajorYearHelper()" class="px-2 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-600 w-24">
+                                <option value="1">ปี 1</option>
+                                <option value="2">ปี 2</option>
+                                <option value="3">ปี 3</option>
+                                <option value="4">ปี 4</option>
+                                <option value="5">ปี 5</option>
+                            </select>
+                        </div>
+                        <p id="form-group-preview" class="text-[11px] text-indigo-600 font-medium mt-1 min-h-[16px]"></p>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">จำนวนนักศึกษา (คน) *</label>
+                        <input type="number" id="form-students" required min="1" max="300" placeholder="เช่น 38" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">วันสอบ *</label>
+                        <input type="text" id="form-date" required placeholder="เช่น จันทร์ 21 ก.ย. 69" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">เวลาเริ่มสอบ (ขยับทุก 30 นาที) *</label>
+                        <select id="form-start-time" onchange="updateDurationOptionsForStartTime(); updateCalculatedTimePreview();" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <!-- Options populated dynamically: 08.30 - 23.30 -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ระยะเวลาสอบ *</label>
+                        <select id="form-duration" onchange="updateCalculatedTimePreview()" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm font-medium focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="60">1 ชม. (60 นาที)</option>
+                            <option value="90" selected>1 ชม. 30 นาที (90 นาที)</option>
+                            <option value="120">2 ชม. (120 นาที)</option>
+                            <option value="150">2 ชม. 30 นาที (150 นาที)</option>
+                            <option value="180">3 ชม. (180 นาที)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Auto-Calculated Time Preview Box -->
+                <div class="bg-indigo-50/70 border border-indigo-100 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 text-indigo-900">
+                        <i data-lucide="clock" class="w-4 h-4 text-indigo-600"></i>
+                        <span>ช่วงเวลาสอบที่คำนวณได้: <strong id="preview-time-range" class="text-sm font-bold text-indigo-700">08.30 - 10.00 น.</strong></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="text-slate-500">จัดอยู่ในรอบ:</span>
+                        <span id="preview-session-badge" class="px-2.5 py-0.5 rounded-full font-semibold bg-sky-100 text-sky-800 border border-sky-200">รอบเช้า</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">ห้องสอบที่จัด (เว้นว่างไว้เพื่อจัดอัตโนมัติ)</label>
+                        <select id="form-room" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            <option value="">-- ยังไม่ระบุห้องสอบ --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุ</label>
+                        <input type="text" id="form-note" placeholder="เช่น สอบรวมห้อง, ใช้คอมพิวเตอร์ ฯลฯ" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Proctors (1-4) inside Exam Modal -->
+                <div class="pt-2 border-t border-slate-100">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">รายชื่อกรรมการกำกับห้องสอบ (สำหรับพิมพ์ลงใบปะหน้า 1–4)</label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input type="text" id="form-proctor-1" list="proctor-name-suggestions" placeholder="1. กรรมการกำกับห้องสอบคนที่ 1" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="form-proctor-2" list="proctor-name-suggestions" placeholder="2. กรรมการกำกับห้องสอบคนที่ 2" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="form-proctor-3" list="proctor-name-suggestions" placeholder="3. กรรมการกำกับห้องสอบคนที่ 3" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        <input type="text" id="form-proctor-4" list="proctor-name-suggestions" placeholder="4. กรรมการกำกับห้องสอบคนที่ 4" class="w-full px-3 py-1.5 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closeExamModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors">บันทึกข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: IMPORT CSV / COPY-PASTE FROM GOOGLE SHEETS -->
+    <div id="import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-8">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-800">นำเข้าข้อมูลรายวิชาสอบ (Google Sheets / Excel / CSV)</h3>
+                <button onclick="closeImportModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-xs text-indigo-800 space-y-1">
+                    <p class="font-semibold">คำแนะนำการนำเข้าข้อมูล:</p>
+                    <p>สามารถคัดลอกแถวข้อมูลจาก <strong>Google Sheets หรือ Excel</strong> แล้ววางในช่องด้านล่างได้ทันที (คั่นด้วย Tab หรือ Comma) ตามลำดับคอลัมน์:</p>
+                    <p class="font-mono bg-white/80 p-1.5 rounded border border-indigo-200 text-indigo-950">รหัสวิชา | ชื่อวิชา | อาจารย์ผู้สอน | หมู่เรียน | จำนวน นศ. | ภาค (ปกติ/สมทบ) | วันสอบ | ช่วงเวลา (เช่น 08.30 - 10.00)</p>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-semibold text-slate-700">วางข้อมูลตารางสอบที่นี่ หรืออัปโหลดไฟล์ .CSV</label>
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium cursor-pointer transition-colors">
+                            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                            <span>เลือกไฟล์ .CSV</span>
+                            <input type="file" accept=".csv,.txt" onchange="handleFileUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                    <textarea id="import-textarea" rows="6" placeholder="ตัวอย่าง:&#10;GEL 1001&#9;ภาษาอังกฤษทั่วไป&#9;ผศ.ดร.จินตนา ฉัตรบูรภานันท์&#9;โลหะ.1&#9;29&#9;ปกติ&#9;จันทร์ 24 ส.ค. 69&#9;08.30 - 10.00" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <div class="flex items-center gap-2">
+                            <label class="text-xs font-semibold text-slate-700">ประเภทการสอบเริ่มต้น:</label>
+                            <select id="import-default-exam-type" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <option value="กลางภาค">สอบกลางภาค</option>
+                                <option value="ปลายภาค" selected>สอบปลายภาค</option>
+                            </select>
+                        </div>
+                        <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+                            <input type="checkbox" id="import-replace" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
+                            <span>แทนที่ข้อมูลตารางสอบเดิมทั้งหมด</span>
+                        </label>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeImportModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">ยกเลิก</button>
+                        <button type="button" onclick="processImportData()" class="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors">นำเข้าข้อมูล</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD NEW ROOM -->
+    <div id="room-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-200 my-8">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-800">เพิ่มห้องสอบคงที่ใหม่</h3>
+                <button onclick="closeRoomModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="saveNewRoom(event)" class="p-6 space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ชื่อห้องสอบ *</label>
+                    <input type="text" id="new-room-name" required placeholder="เช่น 541 หรือ ห้องประชุม 3" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ความจุที่นั่งสอบ (คน) *</label>
+                    <input type="number" id="new-room-capacity" required min="1" max="500" placeholder="เช่น 40" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">หมายเหตุ</label>
+                    <input type="text" id="new-room-note" placeholder="เช่น อาคาร 5 ชั้น 4" class="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closeRoomModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">ยกเลิก</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors">เพิ่มห้องสอบ</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: IMPORT PROCTORS FROM EXCEL / SHEETS -->
+    <div id="proctor-import-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden border border-slate-200 my-8">
+            <div class="px-6 py-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="user-check" class="w-5 h-5 text-indigo-600"></i>
+                    <span>นำเข้าข้อมูลกรรมการกำกับห้องสอบจาก Excel / Sheets</span>
+                </h3>
+                <button onclick="closeProctorImportModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3.5 text-xs text-indigo-900 space-y-1.5">
+                    <p class="font-bold">วิธีใช้งาน (คัดลอกตารางจัดกรรมการคุมสอบจาก Excel มาวางได้ทันที):</p>
+                    <p>ระบบรองรับรูปแบบคอลัมน์จาก Excel ดังนี้ (เลือกอย่างใดอย่างหนึ่ง):</p>
+                    <div class="font-mono bg-white/90 p-2 rounded border border-indigo-200 text-[11px] space-y-1 text-slate-800">
+                        <div><strong>แบบที่ 1 (ระบุวัน/เวลา/ห้อง):</strong> วันสอบ | ช่วงเวลา | ห้องสอบ | กรรมการ 1 | กรรมการ 2 | กรรมการ 3 | กรรมการ 4</div>
+                        <div><strong>แบบที่ 2 (ระบุห้องสอบ + กรรมการ):</strong> ห้องสอบ | กรรมการ 1 | กรรมการ 2 | กรรมการ 3 | กรรมการ 4</div>
+                    </div>
+                    <p class="text-[11px] text-indigo-700">* หากใน Excel รวมชื่อกรรมการหลายคนไว้ในช่องเดียว (คั่นด้วยบรรทัดใหม่ หรือเครื่องหมายจุลภาค ,) ระบบจะแยกเป็นคนที่ 1–4 ให้อัตโนมัติ</p>
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label class="block text-xs font-semibold text-slate-700">วางข้อมูลตารางกรรมการกำกับห้องสอบที่นี่</label>
+                        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-medium cursor-pointer transition-colors">
+                            <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                            <span>อัปโหลดไฟล์ .CSV</span>
+                            <input type="file" accept=".csv,.txt" onchange="handleProctorFileUpload(event)" class="hidden">
+                        </label>
+                    </div>
+                    <textarea id="proctor-import-textarea" rows="7" placeholder="ตัวอย่างการวางข้อมูลจาก Excel:&#10;จันทร์ 24 ส.ค. 69&#9;08.30 - 10.00&#9;533&#9;อ.สมชาย ใจดี&#9;อ.สมหญิง รักเรียน&#9;อ.มานะ อดทน&#9;อ.ปิติ ยินดี&#10;จันทร์ 24 ส.ค. 69&#9;08.30 - 10.00&#9;ปช.2&#9;ผศ.ดร.จินตนา ฉัตรบูรภานันท์&#9;อ.ณัฐทิชา เสียงหวาน" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeProctorImportModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition-colors">ยกเลิก</button>
+                    <button type="button" onclick="processProctorImport()" class="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl shadow-sm transition-colors">จับคู่และนำเข้ากรรมการ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. STATIC MASTER DATA (ROOMS & MAJORS)
+        // ==========================================
+        const DEFAULT_ROOMS = [
+            { id: 'R01', name: 'โถงกลาง อาคาร 1', type: 'central', capacity: 0, active: false, note: 'โต๊ะกลางรับ-ส่งข้อสอบ' },
+            { id: 'R02', name: '521', type: 'exam', capacity: 48, active: true, note: 'อาคาร 5 ชั้น 2' },
+            { id: 'R03', name: '522', type: 'exam', capacity: 48, active: true, note: 'อาคาร 5 ชั้น 2' },
+            { id: 'R04', name: '523', type: 'exam', capacity: 40, active: true, note: 'อาคาร 5 ชั้น 2' },
+            { id: 'R05', name: '531', type: 'exam', capacity: 55, active: true, note: 'อาคาร 5 ชั้น 3' },
+            { id: 'R06', name: '532', type: 'exam', capacity: 40, active: true, note: 'อาคาร 5 ชั้น 3' },
+            { id: 'R07', name: '533', type: 'exam', capacity: 56, active: true, note: 'อาคาร 5 ชั้น 3' },
+            { id: 'R08', name: '542', type: 'exam', capacity: 40, active: true, note: 'อาคาร 5 ชั้น 4' },
+            { id: 'R09', name: '543', type: 'exam', capacity: 0, active: false, note: 'ยังไม่ระบุความจุในเอกสาร' },
+            { id: 'R10', name: 'ปช.2 (ประชุม 2)', type: 'exam', capacity: 100, active: true, note: 'ห้องประชุมใหญ่ รองรับสอบรวม 100 ที่นั่ง' },
+            { id: 'R11', name: 'ประชุม 5', type: 'exam', capacity: 0, active: false, note: 'ยังไม่ระบุความจุในเอกสาร' },
+            { id: 'R12', name: '4501', type: 'exam', capacity: 40, active: true, note: 'อาคาร 4 ชั้น 5' },
+            { id: 'R13', name: '4502', type: 'exam', capacity: 40, active: true, note: 'อาคาร 4 ชั้น 5' },
+            { id: 'R14', name: '4503', type: 'exam', capacity: 40, active: true, note: 'อาคาร 4 ชั้น 5' }
+        ];
+
+        const MAJOR_CODES = [
+            { code: 'PTHP', name: 'จิตรกรรมไทย', abbr: 'จท.', aliases: ['จท', 'จิตรกรรมไทย'] },
+            { code: 'PTHC', name: 'หัตถศิลป์', abbr: 'หศ.', aliases: ['หศ', 'หัตถศิลป์'] },
+            { code: 'PVIS', name: 'ออกแบบนิเทศศิลป์', abbr: 'นิเทศ.', aliases: ['นิเทศ', 'ออกแบบนิเทศศิลป์'] },
+            { code: 'PPDD', name: 'ออกแบบผลิตภัณฑ์', abbr: 'ผภ.', aliases: ['ผภ', 'ออกแบบผลิตภัณฑ์', 'อบ.ผลิตภัณฑ์'] },
+            { code: 'PIND', name: 'ออกแบบภายใน', abbr: 'อน.', aliases: ['อน', 'ออกแบบภายใน', 'อบ.ภายใน'] },
+            { code: 'PPHO', name: 'ศิลปะการถ่ายภาพ', abbr: 'ถภ.', aliases: ['ถภ', 'ศิลปะการถ่ายภาพ', 'ถ่ายภาพ'] },
+            { code: 'PSER', name: 'เซรามิกส์', abbr: 'เซรามิกส์.', aliases: ['เซรามิกส์', 'เซรามิก'] },
+            { code: 'PMEJ', name: 'เครื่องโลหะและรูปพรรณอัญมณี', abbr: 'โลหะ.', aliases: ['โลหะ', 'เครื่องโลหะและรูปพรรณอัญมณี', 'เครื่องโลหะ'] },
+            { code: 'PCRA', name: 'หัตถกรรมสร้างสรรค์', abbr: 'หก.', aliases: ['หก', 'ผก', 'หัตถกรรมสร้างสรรค์', 'หัตถกรรม'] },
+            { code: 'PTHS', name: 'ประติมากรรมไทย', abbr: 'ปท.', aliases: ['ปท', 'ประติมากรรมไทย'] },
+            { code: 'PSCP', name: 'ประติมากรรม', abbr: 'ปก.', aliases: ['ปก', 'ประติมากรรม'] },
+            { code: 'PBED', name: 'ศิลปศึกษา', abbr: 'ศป.', aliases: ['ศป', 'สป', 'ศิลปศึกษา'] },
+            { code: 'PPAI', name: 'จิตรกรรม', abbr: 'จก.', aliases: ['จก', 'จิตรกรรม', 'จิตกรรม'] },
+            { code: 'PGRA', name: 'ศิลปะภาพพิมพ์', abbr: 'ภพ.', aliases: ['ภพ', 'ศิลปะภาพพิมพ์', 'ภาพพิมพ์'] }
+        ];
+
+        const DEFAULT_EXAMS = [
+            { id: 1, examType: 'ปลายภาค', code: 'GEL 1001', subject: 'ภาษาอังกฤษทั่วไป', instructor: 'ผศ.ดร.จินตนา ฉัตรบูรภานันท์', group: 'โลหะ.1', students: 29, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: '533', note: '' },
+            { id: 2, examType: 'ปลายภาค', code: 'GEL 1001', subject: 'ภาษาอังกฤษทั่วไป', instructor: 'ผศ.ดร.จินตนา ฉัตรบูรภานันท์', group: 'จท.1', students: 38, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: '532', note: '' },
+            { id: 3, examType: 'ปลายภาค', code: 'GEL 1001', subject: 'ภาษาอังกฤษทั่วไป', instructor: 'ผศ.ดร.จินตนา ฉัตรบูรภานันท์', group: 'ผภ.1', students: 30, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: '531', note: '' },
+            { id: 4, examType: 'ปลายภาค', code: 'GEL 1003', subject: 'ภาษาอังกฤษเพื่อการสื่อสารในยุคดิจิทัล', instructor: 'ผศ.ดร.จินตนา ฉัตรบูรภานันท์', group: 'ศป.2', students: 26, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: '533', note: 'สอบรวมห้อง 533 (29+26=55/56)' },
+            { id: 5, examType: 'ปลายภาค', code: 'GEL 1002', subject: 'ภาษาอังกฤษเพื่ออาชีพในศตวรรษที่ 21', instructor: 'อ.รมนปวีร์ ชุณห์วิสิทธิกิจ', group: 'อน.2', students: 23, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: '4503', note: '' },
+            { id: 6, examType: 'ปลายภาค', code: 'GEL 1003', subject: 'ภาษาอังกฤษเพื่อการสื่อสาร', instructor: 'อ.รมนปวีร์ ชุณห์วิสิทธิกิจ', group: 'โลหะ.2+ปท.2+จท.2', students: 26, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: 'ปช.2 (ประชุม 2)', note: 'สอบรวมใน ปช.2' },
+            { id: 7, examType: 'ปลายภาค', code: 'GEL 1003', subject: 'ภาษาอังกฤษเพื่อการสื่อสาร', instructor: 'อ.รมนปวีร์ ชุณห์วิสิทธิกิจ', group: 'ภพ.2+ปก.2', students: 17, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: '522', note: '' },
+            { id: 8, examType: 'ปลายภาค', code: 'GEL 1003', subject: 'ภาษาอังกฤษเพื่อการสื่อสาร', instructor: 'อ.รมนปวีร์ ชุณห์วิสิทธิกิจ', group: 'จก.2', students: 22, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: 'ปช.2 (ประชุม 2)', note: '' },
+            { id: 9, examType: 'ปลายภาค', code: 'GEL 1003', subject: 'ภาษาอังกฤษเพื่อการสื่อสาร', instructor: 'อ.รมนปวีร์ ชุณห์วิสิทธิกิจ', group: 'ศป.1', students: 31, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: '542', note: '' },
+            { id: 10, examType: 'ปลายภาค', code: 'GEL 1001', subject: 'ภาษาอังกฤษทั่วไป', instructor: 'อ.อภินันท์ ศรีไพวัลย์', group: 'ถภ.1', students: 36, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: '4501', note: '' },
+            { id: 11, examType: 'ปลายภาค', code: 'GEL 1001', subject: 'ภาษาอังกฤษทั่วไป', instructor: 'อ.อภินันท์ ศรีไพวัลย์', group: 'เซรามิกส์.1', students: 32, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '08.30', duration: 90, room: '4502', note: '' },
+            { id: 12, examType: 'ปลายภาค', code: 'GES 1002', subject: 'ตรรกวิทยาเบื้องต้น', instructor: 'อ.ดร.มณรดา ศิลปบรรเลง', group: 'ศป.1', students: 30, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '11.00', duration: 60, room: '', note: 'รอจัดห้องสอบอัตโนมัติ' },
+            { id: 13, examType: 'ปลายภาค', code: 'GES 1005', subject: 'การเขียนรายงานและสารสนเทศ', instructor: 'ผศ.ดร.กัลยา นามสงวน', group: 'นิเทศ.1', students: 34, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '11.00', duration: 60, room: '', note: 'รอจัดห้องสอบอัตโนมัติ' },
+            { id: 14, examType: 'ปลายภาค', code: 'GEL 1012', subject: 'ภาษาไทยเพื่อการพูดและการเขียนเชิงวิชาชีพ', instructor: 'ผศ.ดร.วัฒนา แช่มวงษ์', group: 'หก.3', students: 28, program: 'ปกติ', date: 'จันทร์ 24 ส.ค. 69', startTime: '13.00', duration: 120, room: '', note: 'รอจัดห้องสอบอัตโนมัติ' },
+            { id: 15, examType: 'ปลายภาค', code: 'GEL 1004', subject: 'การสนทนาภาษาอังกฤษในบริบทสากล', instructor: 'อ.รมนปวีร์ ชุณห์วิสิทธิกิจ', group: 'นิเทศ.2 สมทบ', students: 24, program: 'สมทบ', date: 'จันทร์ 24 ส.ค. 69', startTime: '16.30', duration: 60, room: '521', note: '' },
+            { id: 16, examType: 'ปลายภาค', code: 'GEL 1001', subject: 'ภาษาอังกฤษทั่วไป', instructor: 'อ.รมนปวีร์ ชุณห์วิสิทธิกิจ', group: 'นิเทศ.1 สมทบ', students: 20, program: 'สมทบ', date: 'จันทร์ 24 ส.ค. 69', startTime: '16.30', duration: 90, room: '522', note: '' }
+        ];
+
+        // ==========================================
+        // 2. TIME & GROUP PARSING UTILITIES
+        // ==========================================
+        function timeStrToMinutes(timeStr) {
+            if (!timeStr) return 8 * 60 + 30;
+            const clean = String(timeStr).replace(':', '.').trim();
+            const parts = clean.split('.');
+            const h = parseInt(parts[0], 10) || 0;
+            const m = parseInt(parts[1], 10) || 0;
+            return h * 60 + m;
+        }
+
+        function minutesToTimeStr(mins) {
+            if (mins >= 24 * 60) return '24.00';
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            return `${String(h).padStart(2, '0')}.${String(m).padStart(2, '0')}`;
+        }
+
+        function generateStartTimeOptions() {
+            const slots = [];
+            for (let m = 8 * 60 + 30; m <= 23 * 60 + 30; m += 30) {
+                slots.push(minutesToTimeStr(m));
+            }
+            return slots;
+        }
+
+        function getSessionFromStartTime(startTimeStr) {
+            const mins = timeStrToMinutes(startTimeStr);
+            if (mins < 11 * 60) return 'เช้า';
+            if (mins < 13 * 60) return 'เที่ยง';
+            if (mins < 16 * 60) return 'บ่าย';
+            return 'เย็น';
+        }
+
+        function formatDurationThai(mins) {
+            const h = Math.floor(mins / 60);
+            const m = mins % 60;
+            if (h > 0 && m > 0) return `${h} ชม. ${m} นาที`;
+            if (h > 0) return `${h} ชม.`;
+            return `${m} นาที`;
+        }
+
+        function getExamTimeBounds(exam) {
+            const start = timeStrToMinutes(exam.startTime || '08.30');
+            const duration = Number(exam.duration) || 90;
+            const end = start + duration;
+            return {
+                start,
+                end,
+                startStr: minutesToTimeStr(start),
+                endStr: minutesToTimeStr(end),
+                rangeStr: `${minutesToTimeStr(start)} - ${minutesToTimeStr(end)}`,
+                durationStr: formatDurationThai(duration),
+                session: getSessionFromStartTime(exam.startTime || '08.30')
+            };
+        }
+
+        // แปลงและถอดความหมายหมู่เรียน (เช่น "ศป.1", "สป. 1", "หก.3", "ผก. 3", "ออกแบบนิเทศศิลป์.1 สมทบ")
+        function parseGroupInfo(groupStr) {
+            const raw = String(groupStr || '').trim();
+            if (!raw) return { raw: '', canonical: '', fullLabel: '' };
+
+            const isPartTime = raw.includes('สมทบ');
+            const withoutProgram = raw.replace(/สมทบ/g, '').trim();
+
+            // รองรับกรณีสอบรวมหลายหมู่ เช่น "โลหะ.2+ปท.2+จท.2"
+            const parts = withoutProgram.split('+').map(p => p.trim()).filter(Boolean);
+            const parsedParts = parts.map(part => {
+                const match = part.match(/^([ก-๙a-zA-Z\s]+?)\.?\s*(\d+)?$/);
+                if (!match) return { canonical: part, fullName: part };
+
+                const prefix = match[1].replace(/\./g, '').trim();
+                const year = match[2] || '';
+
+                const foundMajor = MAJOR_CODES.find(m =>
+                    m.abbr.replace('.', '') === prefix ||
+                    m.code.toLowerCase() === prefix.toLowerCase() ||
+                    m.name === prefix ||
+                    (m.aliases && m.aliases.includes(prefix))
+                );
+
+                if (foundMajor) {
+                    const canon = year ? `${foundMajor.abbr}${year}` : foundMajor.abbr;
+                    const full = year ? `สาขา${foundMajor.name} ปี ${year}` : `สาขา${foundMajor.name}`;
+                    return { canonical: canon, fullName: full };
+                }
+                return { canonical: part, fullName: part };
+            });
+
+            const canonicalBase = parsedParts.map(p => p.canonical).join('+');
+            const fullBase = parsedParts.map(p => p.fullName).join(' + ');
+
+            return {
+                raw,
+                canonical: (canonicalBase + (isPartTime ? ' สมทบ' : '')).toLowerCase(),
+                canonicalUnits: parsedParts.map(p => (p.canonical + (isPartTime ? ' สมทบ' : '')).toLowerCase()),
+                displayCanonical: canonicalBase + (isPartTime ? ' สมทบ' : ''),
+                fullLabel: fullBase + (isPartTime ? ' (ภาคสมทบ)' : '')
+            };
+        }
+
+        // ตรวจสอบว่าช่วงเวลา [startA, endA) ทับซ้อนกับ [startB, endB) หรือไม่
+        // หมายเหตุ: หากจบ 10.00 และเริ่ม 10.00 (endA === startB) จะไม่ถือว่าทับซ้อน (ใช้ห้องต่อได้ทันที)
+        function isTimeOverlapping(startA, endA, startB, endB) {
+            return startA < endB && endA > startB;
+        }
+
+        // แปลงข้อความช่วงเวลาจากไฟล์นำเข้า (เช่น "8.30-10.00", "21.00 - 24.00", "เช้า") ให้เป็น startTime & duration
+        function parseImportedTime(rawTime, fallbackSession) {
+            if (!rawTime) {
+                const map = { 'เช้า': '08.30', 'เที่ยง': '11.00', 'บ่าย': '13.00', 'เย็น': '16.30' };
+                return { startTime: map[rawTime] || map[fallbackSession] || '08.30', duration: 90 };
+            }
+            const str = String(rawTime).trim();
+            if (['เช้า', 'เที่ยง', 'บ่าย', 'เย็น'].includes(str)) {
+                const map = { 'เช้า': '08.30', 'เที่ยง': '11.00', 'บ่าย': '13.00', 'เย็น': '16.30' };
+                return { startTime: map[str], duration: 90 };
+            }
+            const match = str.match(/(\d{1,2}[:.]\d{2})\s*[-–ถึง]\s*(\d{1,2}[:.]\d{2})/);
+            if (match) {
+                const sMins = timeStrToMinutes(match[1]);
+                const eMins = timeStrToMinutes(match[2]);
+                // ปัดเข้าใกล้รอบ 30 นาที อยู่ในช่วง 08.30 (510) ถึง 23.30 (1410)
+                const snappedStart = Math.min(23 * 60 + 30, Math.max(8 * 60 + 30, Math.round(sMins / 30) * 30));
+                const maxAllowedDur = (24 * 60) - snappedStart;
+                const diff = Math.max(30, eMins - snappedStart);
+                const snappedDur = Math.min(maxAllowedDur, Math.min(180, Math.max(30, Math.round(diff / 30) * 30)));
+                return { startTime: minutesToTimeStr(snappedStart), duration: snappedDur };
+            }
+            const singleMatch = str.match(/(\d{1,2}[:.]\d{2})/);
+            if (singleMatch) {
+                const sMins = timeStrToMinutes(singleMatch[1]);
+                const snappedStart = Math.min(23 * 60 + 30, Math.max(8 * 60 + 30, Math.round(sMins / 30) * 30));
+                const maxAllowedDur = (24 * 60) - snappedStart;
+                return { startTime: minutesToTimeStr(snappedStart), duration: Math.min(90, maxAllowedDur) };
+            }
+            return { startTime: '08.30', duration: 90 };
+        }
+
+        // ==========================================
+        // 3. STATE MANAGEMENT (LOCALSTORAGE)
+        // ==========================================
+        let rooms = [];
+        let exams = [];
+        let academicTerm = { semester: '1', year: '2569' };
+
+        function loadState() {
+            const savedRooms = localStorage.getItem('examApp_rooms_v2');
+            const savedExams = localStorage.getItem('examApp_exams_v2');
+            const savedTerm = localStorage.getItem('examApp_term_v1');
+            rooms = savedRooms ? JSON.parse(savedRooms) : JSON.parse(JSON.stringify(DEFAULT_ROOMS));
+            const parsedExams = savedExams ? JSON.parse(savedExams) : JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+            exams = parsedExams.map(e => ({
+                ...e,
+                examType: e.examType || 'ปลายภาค',
+                proctors: Array.isArray(e.proctors) ? e.proctors : ['', '', '', '']
+            }));
+            if (savedTerm) {
+                try {
+                    academicTerm = { ...academicTerm, ...JSON.parse(savedTerm) };
+                } catch (_) {}
+            }
+            applyTermToUI();
+        }
+
+        function saveState() {
+            localStorage.setItem('examApp_rooms_v2', JSON.stringify(rooms));
+            localStorage.setItem('examApp_exams_v2', JSON.stringify(exams));
+            localStorage.setItem('examApp_term_v1', JSON.stringify(academicTerm));
+        }
+
+        function applyTermToUI() {
+            const gSem = document.getElementById('global-semester');
+            const gYear = document.getElementById('global-year');
+            const csSem = document.getElementById('cs-semester');
+            const csYear = document.getElementById('cs-year');
+            const printLabel = document.getElementById('print-term-label');
+
+            if (gSem) gSem.value = academicTerm.semester;
+            if (gYear) gYear.value = academicTerm.year;
+            if (csSem) csSem.value = academicTerm.semester;
+            if (csYear) csYear.value = academicTerm.year;
+            if (printLabel) printLabel.textContent = `${academicTerm.semester}/${academicTerm.year}`;
+        }
+
+        function updateGlobalTerm() {
+            const gSem = document.getElementById('global-semester');
+            const gYear = document.getElementById('global-year');
+            if (gSem) academicTerm.semester = gSem.value || '1';
+            if (gYear && gYear.value.trim()) academicTerm.year = gYear.value.trim();
+            applyTermToUI();
+            saveState();
+            renderCoverSheetPreview();
+        }
+
+        function syncTermFromCoverSheet() {
+            const csSem = document.getElementById('cs-semester');
+            const csYear = document.getElementById('cs-year');
+            if (csSem && csSem.value.trim()) academicTerm.semester = csSem.value.trim();
+            if (csYear && csYear.value.trim()) academicTerm.year = csYear.value.trim();
+            applyTermToUI();
+            saveState();
+            renderCoverSheetPreview();
+        }
+
+        // ==========================================
+        // 4. REAL-TIME VALIDATION & EXACT TIME-OVERLAP ENGINE
+        // ==========================================
+        function analyzeSchedule() {
+            const analysis = {};
+            let conflictCount = 0;
+
+            exams.forEach(exam => {
+                const issues = [];
+                let severity = 'ok';
+                const bounds = getExamTimeBounds(exam);
+                const myGroupInfo = parseGroupInfo(exam.group);
+
+                // 1. ตรวจสอบหมู่เรียนชั้นปีเดียวกัน (รวมถึงกรณีสอบรวมหลายหมู่ เช่น โลหะ.2+ปท.2+จท.2 หรือพิมพ์ตัวย่อต่างกัน เช่น ศป.1 กับ สป.1) สอบคนละวิชาในเวลาที่ทับซ้อนกัน
+                const overlappingSameGroup = exams.filter(other => {
+                    if (other.id === exam.id || other.date !== exam.date || other.code.trim() === exam.code.trim()) return false;
+                    const otherGroupInfo = parseGroupInfo(other.group);
+                    const hasSharedUnit = myGroupInfo.canonicalUnits.some(unit => otherGroupInfo.canonicalUnits.includes(unit));
+                    if (!hasSharedUnit) return false;
+                    return isTimeOverlapping(bounds.start, bounds.end, getExamTimeBounds(other).start, getExamTimeBounds(other).end);
+                });
+
+                if (overlappingSameGroup.length > 0) {
+                    const conflictCodes = [...new Set(overlappingSameGroup.map(o => `${o.code} (${getExamTimeBounds(o).rangeStr})`))];
+                    issues.push(`หมู่เรียน ${myGroupInfo.displayCanonical || exam.group} (${myGroupInfo.fullLabel}) สอบเวลาชนกับวิชา ${conflictCodes.join(', ')}`);
+                    severity = 'error';
+                }
+
+                // 2. ตรวจสอบความจุห้องสอบ ณ ช่วงเวลาที่ทับซ้อนกัน (อาจารย์ผู้สอนมีไว้เพื่ออ้างอิงรายวิชา ไม่นำมาคิดเป็นข้อขัดแย้ง)
+                if (exam.room) {
+                    const roomObj = rooms.find(r => r.name === exam.room);
+                    const overlappingInRoom = exams.filter(other =>
+                        other.date === exam.date &&
+                        other.room === exam.room &&
+                        isTimeOverlapping(bounds.start, bounds.end, getExamTimeBounds(other).start, getExamTimeBounds(other).end)
+                    );
+                    const peakStudents = overlappingInRoom.reduce((sum, o) => sum + (Number(o.students) || 0), 0);
+
+                    if (roomObj) {
+                        if (roomObj.capacity === 0) {
+                            issues.push(`ห้อง ${exam.room} ยังไม่ระบุความจุ (0 ที่นั่ง)`);
+                            severity = 'error';
+                        } else if (peakStudents > roomObj.capacity) {
+                            issues.push(`เกินความจุห้องในช่วงเวลานี้ (${peakStudents}/${roomObj.capacity} คน)`);
+                            severity = 'error';
+                        }
+                    }
+                } else {
+                    if (severity !== 'error') severity = 'unassigned';
+                }
+
+                if (severity === 'error') conflictCount++;
+                analysis[exam.id] = { issues, severity, bounds };
+            });
+
+            return { analysis, conflictCount };
+        }
+
+        // คำนวณความจุคงเหลือของห้องสอบ ณ วันและช่วงเวลา [startMins, endMins) ที่กำหนด
+        function getRemainingCapacityForWindow(roomName, date, startMins, endMins, excludeExamId = null) {
+            const roomObj = rooms.find(r => r.name === roomName);
+            if (!roomObj) return { capacity: 0, used: 0, remaining: 0, overlappingExams: [] };
+
+            const overlappingExams = exams.filter(e => {
+                if (e.id === excludeExamId || e.date !== date || e.room !== roomName) return false;
+                const b = getExamTimeBounds(e);
+                return isTimeOverlapping(startMins, endMins, b.start, b.end);
+            });
+
+            const used = overlappingExams.reduce((sum, e) => sum + (Number(e.students) || 0), 0);
+
+            return {
+                capacity: roomObj.capacity,
+                used,
+                remaining: roomObj.capacity - used,
+                overlappingExams
+            };
+        }
+
+        // ==========================================
+        // 5. SMART AUTO-ASSIGNMENT ALGORITHM (TIME-WINDOW AWARE)
+        // ==========================================
+        function autoAssignRooms() {
+            const activeRooms = rooms.filter(r => r.active && r.type === 'exam' && r.capacity > 0);
+            if (activeRooms.length === 0) {
+                showToast('ไม่มีห้องสอบที่เปิดใช้งาน กรุณาตรวจสอบแท็บจัดการห้องสอบ', 'error');
+                return;
+            }
+
+            const unassigned = exams
+                .filter(e => !e.room || e.room.trim() === '')
+                .sort((a, b) => Number(b.students) - Number(a.students));
+
+            if (unassigned.length === 0) {
+                showToast('ทุกรายวิชาได้รับการจัดห้องสอบเรียบร้อยแล้ว!', 'info');
+                return;
+            }
+
+            let assignedCount = 0;
+            let failedCount = 0;
+
+            unassigned.forEach(exam => {
+                const needed = Number(exam.students) || 0;
+                const bounds = getExamTimeBounds(exam);
+
+                let candidateRooms = activeRooms.map(r => {
+                    const capInfo = getRemainingCapacityForWindow(r.name, exam.date, bounds.start, bounds.end, exam.id);
+                    const sameSubjectInRoom = capInfo.overlappingExams.some(other =>
+                        other.code === exam.code &&
+                        getExamTimeBounds(other).start === bounds.start
+                    );
+                    const hasAnyExamInRoom = capInfo.used > 0;
+                    return {
+                        room: r,
+                        remaining: capInfo.remaining,
+                        sameSubjectInRoom,
+                        hasAnyExamInRoom
+                    };
+                }).filter(c => c.remaining >= needed);
+
+                if (candidateRooms.length > 0) {
+                    candidateRooms.sort((a, b) => {
+                        if (a.sameSubjectInRoom !== b.sameSubjectInRoom) {
+                            return a.sameSubjectInRoom ? -1 : 1;
+                        }
+                        if (!a.hasAnyExamInRoom && !b.hasAnyExamInRoom) {
+                            return a.remaining - b.remaining;
+                        }
+                        if (a.hasAnyExamInRoom !== b.hasAnyExamInRoom) {
+                            return !a.hasAnyExamInRoom ? -1 : 1;
+                        }
+                        return a.remaining - b.remaining;
+                    });
+
+                    exam.room = candidateRooms[0].room.name;
+                    assignedCount++;
+                } else {
+                    failedCount++;
+                }
+            });
+
+            saveState();
+            refreshAllViews();
+
+            if (assignedCount > 0 && failedCount === 0) {
+                showToast(`จัดห้องสอบอัตโนมัติสำเร็จ ${assignedCount} รายการ!`, 'success');
+            } else if (assignedCount > 0 && failedCount > 0) {
+                showToast(`จัดห้องสำเร็จ ${assignedCount} รายการ (เหลือ ${failedCount} รายการที่ความจุห้องไม่พอ)`, 'warning');
+            } else {
+                showToast(`ไม่สามารถจัดห้องอัตโนมัติได้ เนื่องจากความจุห้องในช่วงเวลานั้นเต็มแล้ว`, 'error');
+            }
+        }
+
+        // ==========================================
+        // 6. UI RENDERING FUNCTIONS
+        // ==========================================
+        function refreshAllViews() {
+            updateFilterDropdowns();
+            updateDashboardStats();
+            renderScheduleTable();
+            renderRoomMatrix();
+            renderRoomsConfig();
+            renderMajorsReference();
+            renderProctorsTable();
+            updateProctorDatalist();
+            lucide.createIcons();
+        }
+
+        function updateDashboardStats() {
+            const { analysis, conflictCount } = analyzeSchedule();
+            const total = exams.length;
+            const assigned = exams.filter(e => e.room && e.room.trim() !== '').length;
+            const unassigned = total - assigned;
+            const totalStudents = exams.reduce((sum, e) => sum + (Number(e.students) || 0), 0);
+            const pct = total > 0 ? Math.round((assigned / total) * 100) : 0;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-assigned').textContent = assigned;
+            document.getElementById('stat-assigned-pct').textContent = `${pct}% ของทั้งหมด`;
+            document.getElementById('stat-unassigned').textContent = unassigned;
+            document.getElementById('stat-conflicts').textContent = conflictCount;
+            document.getElementById('stat-students').textContent = totalStudents.toLocaleString();
+
+            document.getElementById('badge-total-exams').textContent = total;
+            document.getElementById('badge-active-rooms').textContent = rooms.filter(r => r.active && r.type === 'exam').length;
+        }
+
+        function updateFilterDropdowns() {
+            const dates = [...new Set(exams.map(e => e.date).filter(Boolean))];
+            
+            // Update Schedule Filter Date
+            const filterDateEl = document.getElementById('filter-date');
+            const currentFilterDate = filterDateEl.value;
+            filterDateEl.innerHTML = '<option value="ALL">📅 ทุกวันสอบ</option>';
+            dates.forEach(d => {
+                filterDateEl.innerHTML += `<option value="${d}">${d}</option>`;
+            });
+            if (dates.includes(currentFilterDate)) filterDateEl.value = currentFilterDate;
+
+            // Update Matrix View Date
+            const matrixDateEl = document.getElementById('matrix-date');
+            const currentMatrixDate = matrixDateEl.value;
+            matrixDateEl.innerHTML = '';
+            dates.forEach(d => {
+                matrixDateEl.innerHTML += `<option value="${d}">${d}</option>`;
+            });
+            if (dates.includes(currentMatrixDate)) matrixDateEl.value = currentMatrixDate;
+
+            // Update Matrix View Time Slots (08.30 - 24.00 stepping 30 mins, 31 slots total)
+            const matrixTimeEl = document.getElementById('matrix-timeslot');
+            const selectedMatrixDate = matrixDateEl.value;
+            const currentSlot = matrixTimeEl.value;
+            const slots = generateStartTimeOptions();
+            matrixTimeEl.innerHTML = slots.map(t => {
+                const slotStart = timeStrToMinutes(t);
+                const slotEnd = slotStart + 30;
+                const endPreview = minutesToTimeStr(slotEnd);
+                const activeCount = exams.filter(e => {
+                    if (e.date !== selectedMatrixDate || !e.room) return false;
+                    const b = getExamTimeBounds(e);
+                    return isTimeOverlapping(slotStart, slotEnd, b.start, b.end);
+                }).length;
+                const activityTag = activeCount > 0 ? ` • 📌 มีสอบ ${activeCount} รายการ` : '';
+                return `<option value="${t}">ช่วงเวลา ${t} - ${endPreview} น. (รอบ${getSessionFromStartTime(t)})${activityTag}</option>`;
+            }).join('');
+            if (slots.includes(currentSlot)) {
+                matrixTimeEl.value = currentSlot;
+            } else {
+                matrixTimeEl.value = '08.30';
+            }
+        }
+
+        function renderScheduleTable() {
+            const tbody = document.getElementById('schedule-table-body');
+            const emptyState = document.getElementById('empty-schedule-state');
+            const search = document.getElementById('filter-search').value.toLowerCase().trim();
+            const fExamType = document.getElementById('filter-exam-type').value;
+            const fDate = document.getElementById('filter-date').value;
+            const fSession = document.getElementById('filter-session').value;
+            const fProgram = document.getElementById('filter-program').value;
+            const fStatus = document.getElementById('filter-status').value;
+
+            const { analysis } = analyzeSchedule();
+            const activeRooms = rooms.filter(r => r.active && r.type === 'exam');
+
+            // เรียงลำดับตามวันสอบ และเวลาเริ่มสอบ
+            const sortedExams = [...exams].sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date, 'th');
+                return timeStrToMinutes(a.startTime) - timeStrToMinutes(b.startTime);
+            });
+
+            const filtered = sortedExams.filter(exam => {
+                const info = analysis[exam.id];
+                const session = info.bounds.session;
+                const currentExamType = exam.examType || 'ปลายภาค';
+                if (fExamType !== 'ALL' && currentExamType !== fExamType) return false;
+                if (fDate !== 'ALL' && exam.date !== fDate) return false;
+                if (fSession !== 'ALL' && session !== fSession) return false;
+                if (fProgram !== 'ALL' && exam.program !== fProgram) return false;
+
+                if (fStatus === 'ASSIGNED' && !exam.room) return false;
+                if (fStatus === 'UNASSIGNED' && exam.room) return false;
+                if (fStatus === 'CONFLICT' && info.severity !== 'error' && info.severity !== 'warning') return false;
+
+                if (search) {
+                    const gInfo = parseGroupInfo(exam.group);
+                    const hay = `${exam.code} ${exam.subject} ${currentExamType} ${exam.instructor} ${exam.group} ${gInfo.displayCanonical} ${gInfo.fullLabel} ${exam.room} ${exam.note} ${info.bounds.rangeStr}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map((exam, idx) => {
+                const info = analysis[exam.id];
+                const bounds = info.bounds;
+                let rowBg = 'hover:bg-slate-50/80';
+                if (info.severity === 'error') rowBg = 'bg-rose-50/60 hover:bg-rose-50';
+                else if (info.severity === 'warning') rowBg = 'bg-amber-50/50 hover:bg-amber-50/80';
+
+                // สร้างตัวเลือกห้องสอบพร้อมแสดงความจุคงเหลือเฉพาะในช่วงเวลาที่สอบจริง
+                let roomOptionsHtml = `<option value="">-- เลือกห้องสอบ --</option>`;
+                activeRooms.forEach(r => {
+                    const cap = getRemainingCapacityForWindow(r.name, exam.date, bounds.start, bounds.end, exam.id);
+                    const afterAssign = cap.remaining - (Number(exam.students) || 0);
+                    const isSelected = exam.room === r.name ? 'selected' : '';
+                    const statusLabel = afterAssign < 0
+                        ? `(เกิน ${Math.abs(afterAssign)} ที่นั่ง!)`
+                        : `(ว่าง ${cap.remaining}/${r.capacity})`;
+                    roomOptionsHtml += `<option value="${r.name}" ${isSelected}>${r.name} ${statusLabel}</option>`;
+                });
+
+                if (exam.room && !activeRooms.some(r => r.name === exam.room)) {
+                    roomOptionsHtml += `<option value="${exam.room}" selected>${exam.room} (ปิดใช้งาน/ไม่ระบุความจุ)</option>`;
+                }
+
+                const sessionBadgeColors = {
+                    'เช้า': 'bg-sky-50 text-sky-700 border-sky-200',
+                    'เที่ยง': 'bg-teal-50 text-teal-700 border-teal-200',
+                    'บ่าย': 'bg-indigo-50 text-indigo-700 border-indigo-200',
+                    'เย็น': 'bg-purple-50 text-purple-700 border-purple-200'
+                };
+                const sBadge = sessionBadgeColors[bounds.session] || 'bg-slate-100 text-slate-700 border-slate-200';
+                const groupInfo = parseGroupInfo(exam.group);
+                let statusHtml = '';
+                if (info.severity === 'error') {
+                    statusHtml = `<div class="text-xs text-rose-700 font-medium flex items-start gap-1">
+                        <i data-lucide="alert-circle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+                        <span>${info.issues.join('<br>')}</span>
+                    </div>`;
+                } else if (info.severity === 'warning') {
+                    statusHtml = `<div class="text-xs text-amber-700 font-medium flex items-start gap-1">
+                        <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-500 shrink-0 mt-0.5"></i>
+                        <span>${info.issues.join('<br>')}</span>
+                    </div>`;
+                } else if (exam.room) {
+                    statusHtml = `<span class="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
+                        <i data-lucide="check" class="w-3 h-3"></i> เรียบร้อย
+                    </span>`;
+                } else {
+                    statusHtml = `<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                        รอจัดห้อง
+                    </span>`;
+                }
+
+                return `
+                    <tr class="${rowBg} transition-colors">
+                        <td class="py-3 px-3 text-center text-slate-500 font-medium">${idx + 1}</td>
+                        <td class="py-3 px-3 whitespace-nowrap">
+                            <div class="font-medium text-slate-800">${exam.date}</div>
+                            <div class="flex items-center gap-1.5 mt-1">
+                                <span class="px-2 py-0.5 text-xs font-bold rounded-md border ${sBadge}">${bounds.rangeStr} น.</span>
+                                <span class="text-[11px] text-slate-500">(${bounds.durationStr})</span>
+                            </div>
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-xs font-bold text-indigo-600">${exam.code}</span>
+                                <select onchange="updateExamType(${exam.id}, this.value)" class="px-1.5 py-0.5 text-[11px] font-semibold rounded-md border cursor-pointer focus:outline-none focus:ring-1 focus:ring-indigo-500 ${(exam.examType || 'ปลายภาค') === 'กลางภาค' ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-indigo-50 text-indigo-800 border-indigo-200'}" title="คลิกเพื่อเปลี่ยนประเภทการสอบ (กลางภาค/ปลายภาค)">
+                                    <option value="กลางภาค" ${(exam.examType || 'ปลายภาค') === 'กลางภาค' ? 'selected' : ''}>กลางภาค</option>
+                                    <option value="ปลายภาค" ${(exam.examType || 'ปลายภาค') === 'ปลายภาค' ? 'selected' : ''}>ปลายภาค</option>
+                                </select>
+                            </div>
+                            <div class="font-medium text-slate-800 mt-0.5">${exam.subject}</div>
+                        </td>
+                        <td class="py-3 px-3">
+                            <div class="font-semibold text-slate-800">${exam.group}</div>
+                            ${groupInfo.fullLabel && groupInfo.fullLabel !== exam.group ? `<div class="text-[11px] text-indigo-600 font-medium">${groupInfo.fullLabel}</div>` : ''}
+                            <span class="inline-block mt-0.5 px-1.5 py-0.2 text-[11px] rounded ${exam.program === 'สมทบ' ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}">
+                                ภาค${exam.program}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-center">
+                            <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2 py-1 rounded-lg bg-slate-100 font-bold text-slate-800 text-sm">
+                                ${exam.students}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-slate-700 text-xs sm:text-sm">${exam.instructor}</td>
+                        <td class="py-3 px-3">
+                            <select onchange="updateExamRoom(${exam.id}, this.value)" class="w-full px-2.5 py-1.5 text-xs sm:text-sm rounded-xl border ${info.severity === 'error' ? 'border-rose-400 bg-rose-50 text-rose-900 font-semibold' : exam.room ? 'border-emerald-300 bg-emerald-50/40 text-slate-800 font-medium' : 'border-slate-300 bg-white text-slate-600'} focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                ${roomOptionsHtml}
+                            </select>
+                        </td>
+                        <td class="py-3 px-3">
+                            ${statusHtml}
+                            ${exam.note ? `<div class="text-[11px] text-slate-500 mt-1">หมายเหตุ: ${exam.note}</div>` : ''}
+                        </td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap no-print">
+                            <button onclick="openCoverSheetForExam(${exam.id})" class="p-1.5 text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors" title="พิมพ์ใบปะหน้าข้อสอบ (2 แผ่น)">
+                                <i data-lucide="file-text" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="openEditExamModal(${exam.id})" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors" title="แก้ไข">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteExam(${exam.id})" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="ลบรายการ">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderRoomMatrix() {
+            const grid = document.getElementById('room-matrix-grid');
+            const selectedDate = document.getElementById('matrix-date').value;
+            const selectedSlotStart = timeStrToMinutes(document.getElementById('matrix-timeslot').value || '08.30');
+            const selectedSlotEnd = selectedSlotStart + 30; // ช่วง 30 นาทีที่กำลังตรวจสอบ
+
+            const examRooms = rooms.filter(r => r.type === 'exam');
+
+            grid.innerHTML = examRooms.map(room => {
+                // แสดงทุกรายวิชาที่กำลังใช้ห้องนี้อยู่ในช่วง 30 นาทีที่เลือก
+                const assignedExams = exams.filter(e => {
+                    if (e.date !== selectedDate || e.room !== room.name) return false;
+                    const b = getExamTimeBounds(e);
+                    return isTimeOverlapping(selectedSlotStart, selectedSlotEnd, b.start, b.end);
+                });
+
+                const usedSeats = assignedExams.reduce((sum, e) => sum + (Number(e.students) || 0), 0);
+                const cap = room.capacity;
+                const pct = cap > 0 ? Math.min(100, Math.round((usedSeats / cap) * 100)) : (usedSeats > 0 ? 100 : 0);
+                const isOver = usedSeats > cap;
+                const isInactive = !room.active;
+
+                let barColor = 'bg-emerald-500';
+                let cardBorder = 'border-slate-200';
+                if (isOver) {
+                    barColor = 'bg-rose-500';
+                    cardBorder = 'border-rose-300 ring-1 ring-rose-200';
+                } else if (pct >= 85) {
+                    barColor = 'bg-amber-500';
+                } else if (usedSeats === 0) {
+                    barColor = 'bg-slate-200';
+                }
+
+                return `
+                    <div class="bg-white rounded-2xl border ${cardBorder} p-4 shadow-sm flex flex-col justify-between ${isInactive ? 'opacity-60 bg-slate-50' : ''}">
+                        <div>
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <h3 class="text-base font-bold text-slate-800">ห้อง ${room.name}</h3>
+                                        ${isInactive ? '<span class="px-2 py-0.5 text-[10px] bg-slate-200 text-slate-600 rounded-full">ปิดใช้งาน</span>' : ''}
+                                    </div>
+                                    <p class="text-xs text-slate-500 mt-0.5">${room.note || 'ห้องสอบมาตรฐาน'}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-sm font-bold ${isOver ? 'text-rose-600' : 'text-slate-800'}">${usedSeats}</span>
+                                    <span class="text-xs text-slate-400">/ ${cap} ที่นั่ง</span>
+                                </div>
+                            </div>
+
+                            <!-- Capacity Progress Bar -->
+                            <div class="w-full bg-slate-100 rounded-full h-2.5 mt-3 overflow-hidden">
+                                <div class="${barColor} h-2.5 rounded-full transition-all duration-300" style="width: ${pct}%"></div>
+                            </div>
+                            <div class="flex justify-between text-[11px] text-slate-500 mt-1">
+                                <span>ใช้ไป ${pct}%</span>
+                                <span>${isOver ? `เกินความจุ ${usedSeats - cap} คน!` : `ว่างอีก ${Math.max(0, cap - usedSeats)} ที่นั่ง`}</span>
+                            </div>
+
+                            <!-- Assigned Exams List in this Room -->
+                            <div class="mt-4 space-y-2">
+                                ${assignedExams.length === 0 ? `
+                                    <div class="py-4 text-center border border-dashed border-slate-200 rounded-xl text-xs text-slate-400">
+                                        ห้องว่างในช่วงเวลานี้
+                                    </div>
+                                ` : assignedExams.map(ex => {
+                                    const b = getExamTimeBounds(ex);
+                                    return `
+                                    <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs flex items-center justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5">
+                                                <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-bold text-[10px]">${b.rangeStr}</span>
+                                                <span class="font-semibold text-indigo-700 truncate">${ex.code} • ${ex.group} (${ex.students} คน)</span>
+                                            </div>
+                                            <div class="text-slate-600 truncate mt-0.5">${ex.subject}</div>
+                                            <div class="text-[11px] text-slate-400 truncate">${ex.instructor}</div>
+                                        </div>
+                                        <button onclick="updateExamRoom(${ex.id}, '')" class="text-slate-400 hover:text-rose-600 p-1 rounded" title="นำออกจากห้องนี้">
+                                            <i data-lucide="x-circle" class="w-4 h-4"></i>
+                                        </button>
+                                    </div>
+                                `;}).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderRoomsConfig() {
+            const tbody = document.getElementById('rooms-config-body');
+            tbody.innerHTML = rooms.map((room, index) => `
+                <tr class="hover:bg-slate-50 transition-colors">
+                    <td class="py-3 px-4 text-center text-slate-500 font-medium">${index + 1}</td>
+                    <td class="py-3 px-4 font-bold text-slate-800">${room.name}</td>
+                    <td class="py-3 px-4">
+                        ${room.type === 'central'
+                            ? '<span class="px-2.5 py-1 text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200 rounded-lg">จุดรับ-ส่งข้อสอบ</span>'
+                            : '<span class="px-2.5 py-1 text-xs font-medium bg-indigo-50 text-indigo-700 border border-indigo-200 rounded-lg">ห้องจัดสอบ</span>'}
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        ${room.type === 'central' ? '<span class="text-slate-400">-</span>' : `
+                            <input type="number" min="0" max="500" value="${room.capacity}"
+                                onchange="updateRoomCapacity('${room.id}', this.value)"
+                                class="w-24 px-2.5 py-1 text-center font-bold border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                        `}
+                    </td>
+                    <td class="py-3 px-4 text-center">
+                        ${room.type === 'central' ? '<span class="text-xs text-slate-400">กองกลาง</span>' : `
+                            <button onclick="toggleRoomActive('${room.id}')" class="px-3 py-1 rounded-full text-xs font-medium transition-colors ${room.active ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}">
+                                ${room.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}
+                            </button>
+                        `}
+                    </td>
+                    <td class="py-3 px-4 text-xs text-slate-500">${room.note || '-'}</td>
+                    <td class="py-3 px-4 text-right">
+                        ${room.type !== 'central' ? `
+                            <button onclick="deleteRoom('${room.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors" title="ลบห้องสอบ">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        ` : ''}
+                    </td>
+                </tr>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function renderMajorsReference() {
+            const grid = document.getElementById('majors-grid');
+            grid.innerHTML = MAJOR_CODES.map(m => `
+                <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between">
+                    <div>
+                        <span class="text-xs font-bold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded border border-indigo-100">${m.code}</span>
+                        <h4 class="font-bold text-slate-800 mt-1.5 text-sm">${m.name}</h4>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[11px] text-slate-400 block">อักษรย่อหมู่เรียน</span>
+                        <span class="text-base font-bold text-slate-700 font-heading">${m.abbr}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==========================================
+        // 6. USER INTERACTIONS & CRUD OPERATIONS
+        // ==========================================
+        function switchTab(tabName) {
+            ['schedule', 'matrix', 'rooms', 'majors', 'proctors', 'coversheet'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-${t}`);
+                btn.classList.remove('border-indigo-600', 'text-indigo-600');
+                btn.classList.add('border-transparent', 'text-slate-500');
+            });
+
+            document.getElementById(`view-${tabName}`).classList.remove('hidden');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.remove('border-transparent', 'text-slate-500');
+            activeBtn.classList.add('border-indigo-600', 'text-indigo-600');
+
+            if (tabName === 'matrix') renderRoomMatrix();
+            if (tabName === 'proctors') renderProctorsTable();
+            if (tabName === 'coversheet') populateCoverSheetSelector();
+            lucide.createIcons();
+        }
+
+        // ==========================================
+        // 6.4 PROCTORS MANAGEMENT & EXCEL IMPORT
+        // ==========================================
+        function normalizeRoomKey(rawRoom) {
+            const clean = String(rawRoom || '').replace(/ห้องสอบ|ห้อง/g, '').trim();
+            if (!clean) return '';
+            const found = rooms.find(r =>
+                r.name === clean ||
+                r.name.startsWith(clean + ' ') ||
+                r.name.includes(`(${clean})`) ||
+                r.name.replace(/\s+/g, '') === clean.replace(/\s+/g, '')
+            );
+            return found ? found.name : clean;
+        }
+
+        function updateProctorDatalist() {
+            const dl = document.getElementById('proctor-name-suggestions');
+            if (!dl) return;
+            const names = new Set();
+            exams.forEach(e => {
+                if (e.instructor) names.add(e.instructor.trim());
+                (e.proctors || []).forEach(p => { if (p && p.trim()) names.add(p.trim()); });
+            });
+            dl.innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'th')).map(n => `<option value="${n}">`).join('');
+        }
+
+        function renderProctorsTable() {
+            const tbody = document.getElementById('proctors-table-body');
+            const dateFilterEl = document.getElementById('proctor-filter-date');
+            if (!tbody || !dateFilterEl) return;
+
+            const dates = [...new Set(exams.map(e => e.date).filter(Boolean))];
+            const curDate = dateFilterEl.value;
+            dateFilterEl.innerHTML = '<option value="ALL">ทุกวันสอบ</option>' + dates.map(d => `<option value="${d}">${d}</option>`).join('');
+            if (dates.includes(curDate)) dateFilterEl.value = curDate;
+
+            const search = (document.getElementById('proctor-search')?.value || '').toLowerCase().trim();
+            const assignedExams = exams.filter(e => e.room && e.room.trim() !== '');
+
+            // จัดกลุ่มตาม วันสอบ + เวลาเริ่ม + ห้องสอบ (เนื่องจากห้องเดียวกันเวลาเดียวกันใช้กรรมการชุดเดียวกัน)
+            const slotMap = new Map();
+            assignedExams.forEach(ex => {
+                const b = getExamTimeBounds(ex);
+                const key = `${ex.date}||${b.startStr}||${ex.room}`;
+                if (!slotMap.has(key)) {
+                    slotMap.set(key, {
+                        key,
+                        date: ex.date,
+                        startStr: b.startStr,
+                        rangeStr: b.rangeStr,
+                        room: ex.room,
+                        exams: [],
+                        proctors: [...(ex.proctors || ['', '', '', ''])]
+                    });
+                }
+                const entry = slotMap.get(key);
+                entry.exams.push(ex);
+                // ถ้าวิชานี้มีรายชื่อกรรมการอยู่แล้ว ให้ดึงมาแสดงในกลุ่ม
+                for (let i = 0; i < 4; i++) {
+                    if (!entry.proctors[i] && ex.proctors && ex.proctors[i]) {
+                        entry.proctors[i] = ex.proctors[i];
+                    }
+                }
+            });
+
+            const slots = [...slotMap.values()].sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date, 'th');
+                if (a.startStr !== b.startStr) return timeStrToMinutes(a.startStr) - timeStrToMinutes(b.startStr);
+                return a.room.localeCompare(b.room, 'th');
+            }).filter(slot => {
+                if (dateFilterEl.value !== 'ALL' && slot.date !== dateFilterEl.value) return false;
+                if (search) {
+                    const subjectsStr = slot.exams.map(x => `${x.code} ${x.subject} ${x.group}`).join(' ');
+                    const hay = `${slot.date} ${slot.rangeStr} ${slot.room} ${subjectsStr} ${slot.proctors.join(' ')}`.toLowerCase();
+                    if (!hay.includes(search)) return false;
+                }
+                return true;
+            });
+
+            if (slots.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-10 text-center text-slate-400">ยังไม่มีรายการที่จัดห้องสอบ หรือไม่พบข้อมูลที่ค้นหา</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = slots.map(slot => {
+                const examIdsJson = JSON.stringify(slot.exams.map(x => x.id));
+                const firstExamId = slot.exams[0].id;
+                const subjectsHtml = slot.exams.map(x =>
+                    `<div class="text-xs"><span class="font-bold text-indigo-700">${x.code}</span> ${x.subject} <span class="text-slate-500">(${x.group})</span></div>`
+                ).join('');
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition-colors">
+                        <td class="py-2.5 px-3 whitespace-nowrap">
+                            <div class="font-semibold text-slate-800 text-xs">${slot.date}</div>
+                            <div class="text-[11px] text-indigo-600 font-bold mt-0.5">${slot.rangeStr} น.</div>
+                        </td>
+                        <td class="py-2.5 px-3 font-bold text-slate-800">${slot.room}</td>
+                        <td class="py-2.5 px-3 space-y-1">${subjectsHtml}</td>
+                        ${[0, 1, 2, 3].map(idx => `
+                            <td class="py-2.5 px-2">
+                                <input type="text" list="proctor-name-suggestions"
+                                    value="${(slot.proctors[idx] || '').replace(/"/g, '&quot;')}"
+                                    onchange='updateSlotProctor(${examIdsJson}, ${idx}, this.value)'
+                                    placeholder="กรรมการคนที่ ${idx + 1}"
+                                    class="w-full min-w-[140px] px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                            </td>
+                        `).join('')}
+                        <td class="py-2.5 px-3 text-center">
+                            <button onclick="openCoverSheetForExam(${firstExamId})" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-lg text-xs font-semibold transition-colors" title="ดูและพิมพ์ใบปะหน้า 2 แผ่น">
+                                <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+                                <span>พิมพ์</span>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function updateSlotProctor(examIds, proctorIndex, value) {
+            const cleanVal = value.trim();
+            examIds.forEach(id => {
+                const ex = exams.find(e => e.id === id);
+                if (ex) {
+                    if (!Array.isArray(ex.proctors)) ex.proctors = ['', '', '', ''];
+                    ex.proctors[proctorIndex] = cleanVal;
+                }
+            });
+            saveState();
+            updateProctorDatalist();
+            renderCoverSheetPreview();
+        }
+
+        function clearAllProctors() {
+            exams.forEach(e => { e.proctors = ['', '', '', '']; });
+            saveState();
+            renderProctorsTable();
+            renderCoverSheetPreview();
+            showToast('ล้างรายชื่อกรรมการกำกับห้องสอบทั้งหมดเรียบร้อยแล้ว', 'info');
+        }
+
+        function openProctorImportModal() {
+            document.getElementById('proctor-import-modal').classList.remove('hidden');
+            document.getElementById('proctor-import-modal').classList.add('flex');
+        }
+
+        function closeProctorImportModal() {
+            document.getElementById('proctor-import-modal').classList.add('hidden');
+            document.getElementById('proctor-import-modal').classList.remove('flex');
+        }
+
+        function handleProctorFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('proctor-import-textarea').value = e.target.result;
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function processProctorImport() {
+            const raw = document.getElementById('proctor-import-textarea').value.trim();
+            if (!raw) {
+                showToast('กรุณาวางข้อมูลจาก Excel ก่อนนำเข้า', 'warning');
+                return;
+            }
+
+            const lines = raw.split(/\r?\n/).filter(l => l.trim() !== '');
+            let matchedRoomsCount = 0;
+            let updatedExamsCount = 0;
+
+            lines.forEach((line, idx) => {
+                const delimiter = line.includes('\t') ? '\t' : ',';
+                const cols = line.split(delimiter).map(c => c.trim().replace(/^"|"$/g, ''));
+                if (cols.length < 2) return;
+
+                // ข้ามแถวหัวตาราง
+                if (idx === 0 && (cols[0].includes('วัน') || cols[0].includes('ห้อง') || cols[0].includes('ลำดับ'))) {
+                    return;
+                }
+
+                // ตรวจหาคอลัมน์ที่เป็นชื่อห้องสอบ
+                let roomColIdx = -1;
+                let normalizedRoom = '';
+                for (let c = 0; c < Math.min(cols.length, 4); c++) {
+                    const candidate = normalizeRoomKey(cols[c]);
+                    if (candidate && rooms.some(r => r.name === candidate)) {
+                        roomColIdx = c;
+                        normalizedRoom = candidate;
+                        break;
+                    }
+                }
+                if (roomColIdx === -1) return;
+
+                // ดึงวันสอบและเวลา (ถ้ามีอยู่ก่อนหน้าคอลัมน์ห้องสอบ)
+                let rowDate = '';
+                let rowStartMins = null;
+                for (let c = 0; c < roomColIdx; c++) {
+                    if (/\d{1,2}[:.]\d{2}/.test(cols[c])) {
+                        const m = cols[c].match(/(\d{1,2}[:.]\d{2})/);
+                        if (m) rowStartMins = timeStrToMinutes(m[1]);
+                    } else if (cols[c].length >= 4) {
+                        rowDate = cols[c];
+                    }
+                }
+
+                // ดึงรายชื่อกรรมการที่อยู่หลังคอลัมน์ห้องสอบ (รองรับทั้งแยกคอลัมน์และรวมในช่องเดียว)
+                const rawProctorCells = cols.slice(roomColIdx + 1).filter(Boolean);
+                const extractedProctors = [];
+                rawProctorCells.forEach(cell => {
+                    cell.split(/[,;/|]|\s*\d+\.\s*/).map(s => s.trim()).filter(Boolean).forEach(name => {
+                        if (extractedProctors.length < 4) extractedProctors.push(name);
+                    });
+                });
+
+                if (extractedProctors.length === 0) return;
+                while (extractedProctors.length < 4) extractedProctors.push('');
+
+                // จับคู่กับรายการสอบในระบบ
+                const targetExams = exams.filter(ex => {
+                    if (normalizeRoomKey(ex.room) !== normalizedRoom) return false;
+                    if (rowDate && !ex.date.includes(rowDate) && !rowDate.includes(ex.date)) return false;
+                    if (rowStartMins !== null) {
+                        const b = getExamTimeBounds(ex);
+                        if (Math.abs(b.start - rowStartMins) > 30) return false;
+                    }
+                    return true;
+                });
+
+                if (targetExams.length > 0) {
+                    matchedRoomsCount++;
+                    targetExams.forEach(ex => {
+                        ex.proctors = [...extractedProctors];
+                        updatedExamsCount++;
+                    });
+                }
+            });
+
+            if (updatedExamsCount === 0) {
+                showToast('ไม่พบห้องสอบที่ตรงกับตารางจัดสอบในระบบ กรุณาตรวจสอบชื่อห้องสอบหรือวันเวลา', 'error');
+                return;
+            }
+
+            saveState();
+            closeProctorImportModal();
+            refreshAllViews();
+            if (!document.getElementById('view-coversheet').classList.contains('hidden')) {
+                onCoverSheetExamChange();
+            }
+            showToast(`นำเข้ากรรมการกำกับห้องสอบสำเร็จ ${matchedRoomsCount} ห้อง (${updatedExamsCount} รายการสอบ)!`, 'success');
+        }
+
+        // ==========================================
+        // 6.5 EXAM COVER SHEETS GENERATOR (2 PAGES)
+        // ==========================================
+        function openCoverSheetForExam(examId) {
+            switchTab('coversheet');
+            const selectEl = document.getElementById('cs-exam-select');
+            if (selectEl) {
+                selectEl.value = String(examId);
+                onCoverSheetExamChange();
+            }
+        }
+
+        function populateCoverSheetSelector() {
+            const selectEl = document.getElementById('cs-exam-select');
+            if (!selectEl) return;
+            const prevVal = selectEl.value;
+
+            const sortedExams = [...exams].sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date, 'th');
+                return timeStrToMinutes(a.startTime) - timeStrToMinutes(b.startTime);
+            });
+
+            let optionsHtml = `<option value="ALL_ASSIGNED">🖨️ พิมพ์ทั้งหมดที่จัดห้องสอบแล้ว (${sortedExams.filter(e => e.room).length} รายการ = ${sortedExams.filter(e => e.room).length * 2} แผ่น)</option>`;
+            optionsHtml += `<option value="ALL">🖨️ พิมพ์ทุกรายการในระบบ (${sortedExams.length} รายการ = ${sortedExams.length * 2} แผ่น)</option>`;
+            sortedExams.forEach((ex, idx) => {
+                const b = getExamTimeBounds(ex);
+                const roomTag = ex.room ? `ห้อง ${ex.room}` : 'ยังไม่จัดห้อง';
+                const typeTag = ex.examType || 'ปลายภาค';
+                optionsHtml += `<option value="${ex.id}">${idx + 1}. [${typeTag} • ${roomTag}] ${ex.code} ${ex.subject} (${ex.group}) • ${ex.date} ${b.rangeStr}</option>`;
+            });
+
+            selectEl.innerHTML = optionsHtml;
+            if (prevVal && [...selectEl.options].some(o => o.value === prevVal)) {
+                selectEl.value = prevVal;
+            } else if (sortedExams.length > 0) {
+                selectEl.value = String(sortedExams[0].id);
+            }
+            onCoverSheetExamChange();
+        }
+
+        function onCoverSheetExamChange() {
+            const selectEl = document.getElementById('cs-exam-select');
+            const editorBox = document.getElementById('cs-single-proctor-editor');
+            if (!selectEl || !editorBox) return;
+
+            const val = selectEl.value;
+            const found = exams.find(e => String(e.id) === val);
+            if (found) {
+                editorBox.classList.remove('hidden');
+                const p = Array.isArray(found.proctors) ? found.proctors : ['', '', '', ''];
+                document.getElementById('cs-proctor-1').value = p[0] || '';
+                document.getElementById('cs-proctor-2').value = p[1] || '';
+                document.getElementById('cs-proctor-3').value = p[2] || '';
+                document.getElementById('cs-proctor-4').value = p[3] || '';
+            } else {
+                editorBox.classList.add('hidden');
+            }
+            renderCoverSheetPreview();
+        }
+
+        function updateSelectedExamProctorsLive() {
+            const selectEl = document.getElementById('cs-exam-select');
+            if (!selectEl) return;
+            const found = exams.find(e => String(e.id) === selectEl.value);
+            if (!found) return;
+
+            found.proctors = [
+                document.getElementById('cs-proctor-1').value.trim(),
+                document.getElementById('cs-proctor-2').value.trim(),
+                document.getElementById('cs-proctor-3').value.trim(),
+                document.getElementById('cs-proctor-4').value.trim()
+            ];
+            saveState();
+            updateProctorDatalist();
+            renderCoverSheetPreview();
+        }
+
+        function parseThaiDateParts(dateStr) {
+            const raw = String(dateStr || '').trim();
+            const monthMap = {
+                'ม.ค.': 'มกราคม', 'มค': 'มกราคม', 'มกราคม': 'มกราคม',
+                'ก.พ.': 'กุมภาพันธ์', 'กพ': 'กุมภาพันธ์', 'กุมภาพันธ์': 'กุมภาพันธ์',
+                'มี.ค.': 'มีนาคม', 'มีค': 'มีนาคม', 'มีนาคม': 'มีนาคม',
+                'เม.ย.': 'เมษายน', 'เมย': 'เมษายน', 'เมษายน': 'เมษายน',
+                'พ.ค.': 'พฤษภาคม', 'พค': 'พฤษภาคม', 'พฤษภาคม': 'พฤษภาคม',
+                'มิ.ย.': 'มิถุนายน', 'มิย': 'มิถุนายน', 'มิถุนายน': 'มิถุนายน',
+                'ก.ค.': 'กรกฎาคม', 'กค': 'กรกฎาคม', 'กรกฎาคม': 'กรกฎาคม',
+                'ส.ค.': 'สิงหาคม', 'สค': 'สิงหาคม', 'สิงหาคม': 'สิงหาคม',
+                'ก.ย.': 'กันยายน', 'กย': 'กันยายน', 'กันยายน': 'กันยายน',
+                'ต.ค.': 'ตุลาคม', 'ตค': 'ตุลาคม', 'ตุลาคม': 'ตุลาคม',
+                'พ.ย.': 'พฤศจิกายน', 'พย': 'พฤศจิกายน', 'พฤศจิกายน': 'พฤศจิกายน',
+                'ธ.ค.': 'ธันวาคม', 'ธค': 'ธันวาคม', 'ธันวาคม': 'ธันวาคม'
+            };
+
+            let day = '';
+            let month = '';
+            let year = '2569';
+
+            // รูปแบบ dd/mm/yy เช่น จ. 24/8/69
+            const slashMatch = raw.match(/(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})/);
+            if (slashMatch) {
+                const thaiMonthsByNum = ['', 'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+                day = slashMatch[1];
+                month = thaiMonthsByNum[parseInt(slashMatch[2], 10)] || '';
+                year = slashMatch[3].length === 2 ? `25${slashMatch[3]}` : slashMatch[3];
+                return { day, month, year, full: `${day} ${month} ${year}`.trim() };
+            }
+
+            // รูปแบบ จันทร์ 24 ส.ค. 69
+            for (const [k, fullM] of Object.entries(monthMap)) {
+                if (raw.includes(k)) {
+                    month = fullM;
+                    break;
+                }
+            }
+            const nums = raw.match(/\d+/g) || [];
+            if (nums.length >= 1) day = nums[0];
+            if (nums.length >= 2) {
+                year = nums[nums.length - 1].length === 2 ? `25${nums[nums.length - 1]}` : nums[nums.length - 1];
+            }
+            return { day, month, year, full: raw };
+        }
+
+        function extractMajorAndYear(groupStr) {
+            const raw = String(groupStr || '').replace(/สมทบ/g, '').trim();
+            const parts = raw.split('+').map(p => p.trim()).filter(Boolean);
+            const majors = [];
+            const years = new Set();
+
+            parts.forEach(part => {
+                const match = part.match(/^([ก-๙a-zA-Z\s]+?)\.?\s*(\d+)?$/);
+                if (!match) {
+                    majors.push(part);
+                    return;
+                }
+                const prefix = match[1].replace(/\./g, '').trim();
+                const yr = match[2] || '';
+                const foundMajor = MAJOR_CODES.find(m =>
+                    m.abbr.replace('.', '') === prefix ||
+                    m.code.toLowerCase() === prefix.toLowerCase() ||
+                    m.name === prefix ||
+                    (m.aliases && m.aliases.includes(prefix))
+                );
+                majors.push(foundMajor ? foundMajor.name : prefix);
+                if (yr) years.add(yr);
+            });
+
+            return {
+                majorText: majors.join(', ') || raw,
+                yearText: [...years].join(', ') || '-'
+            };
+        }
+
+        function inferBuildingFromRoom(roomName, overrideBuilding) {
+            if (overrideBuilding && overrideBuilding.trim()) return overrideBuilding.trim();
+            const r = String(roomName || '').trim();
+            if (!r) return 'อาคารจุฑาธุช';
+            if (r.startsWith('45')) return 'อาคาร 4 (ชั้น 5)';
+            if (/^5\d{2}/.test(r)) return 'อาคาร 5';
+            if (r.includes('ปช.') || r.includes('ประชุม')) return 'อาคารจุฑาธุช';
+            return 'อาคารจุฑาธุช';
+        }
+
+        function generateSingleExamCoverSheetsHTML(exam, settings) {
+            const bounds = getExamTimeBounds(exam);
+            const dateParts = parseThaiDateParts(exam.date);
+            const { majorText, yearText } = extractMajorAndYear(exam.group);
+            const roomDisplay = exam.room ? exam.room : 'ยังไม่ระบุห้อง';
+            const buildingDisplay = inferBuildingFromRoom(exam.room, settings.building);
+            const totalSets = (Number(exam.students) || 0) + (Number(settings.extraSets) || 0);
+            const resolvedExamType = settings.examType === 'AUTO'
+                ? (exam.examType || 'ปลายภาค')
+                : (settings.examType === 'midterm' ? 'กลางภาค' : 'ปลายภาค');
+            const isMidterm = resolvedExamType === 'กลางภาค';
+            const examTypeLabel = isMidterm ? 'การสอบกลางภาค' : 'การสอบปลายภาค';
+            const proctors = Array.isArray(exam.proctors) ? exam.proctors : ['', '', '', ''];
+
+            // แผ่นที่ 1: ใบปะหน้ากระดาษคำตอบ
+            const page1 = `
+                <div class="cover-sheet-page w-full max-w-[210mm] min-h-[275mm] p-8 sm:p-10 rounded-xl border border-slate-300 shadow-md flex flex-col justify-between text-[15px] leading-relaxed">
+                    <div>
+                        <div class="flex justify-between items-start mb-1 no-print">
+                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-indigo-100 text-indigo-800">แผ่นที่ 1/2 : ใบปะหน้ากระดาษคำตอบ (${resolvedExamType})</span>
+                            <span class="text-xs text-slate-400">อาจารย์ผู้สอน: ${exam.instructor}</span>
+                        </div>
+
+                        <!-- Header -->
+                        <div class="text-center space-y-1">
+                            <h2 class="text-xl font-bold text-slate-900">มหาวิทยาลัยเทคโนโลยีราชมงคลรัตนโกสินทร์</h2>
+                            <h3 class="text-lg font-bold text-slate-900">วิทยาลัยเพาะช่าง</h3>
+                            <div class="text-lg font-bold text-slate-900 pt-1">
+                                ห้องสอบ <span class="dotted-fill min-w-[180px]">${roomDisplay}</span>
+                            </div>
+                            <h4 class="text-xl font-bold text-slate-900 pt-1 underline underline-offset-4">ใบปะหน้ากระดาษคำตอบ</h4>
+                            <div class="pt-1">
+                                ประจำภาคการศึกษาที่ <span class="dotted-fill min-w-[44px]">${settings.semester}</span>
+                                ปีการศึกษา <span class="dotted-fill min-w-[68px]">${settings.year}</span>
+                            </div>
+                            <div class="flex items-center justify-center gap-8 pt-1 font-semibold">
+                                <span>การสอบ</span>
+                                <span class="inline-flex items-center gap-2">
+                                    <span class="inline-flex items-center justify-center w-5 h-5 border-2 border-slate-900 text-sm font-bold leading-none">${isMidterm ? '✓' : ''}</span>
+                                    <span>กลางภาค</span>
+                                </span>
+                                <span class="inline-flex items-center gap-2">
+                                    <span class="inline-flex items-center justify-center w-5 h-5 border-2 border-slate-900 text-sm font-bold leading-none">${!isMidterm ? '✓' : ''}</span>
+                                    <span>ปลายภาค</span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Details -->
+                        <div class="mt-5 space-y-2.5 text-[15px]">
+                            <div class="flex flex-wrap items-baseline gap-1">
+                                <span>รายวิชาที่สอบ</span>
+                                <span class="dotted-fill flex-1 text-left px-2">${exam.code} ${exam.subject}</span>
+                            </div>
+                            <div class="flex flex-wrap items-baseline gap-1">
+                                <span>นักศึกษาสาขาวิชา</span>
+                                <span class="dotted-fill flex-1 text-left px-2">${majorText} (ภาค${exam.program})</span>
+                                <span>ชั้นปี</span>
+                                <span class="dotted-fill min-w-[56px]">${yearText}</span>
+                            </div>
+                            <div class="flex flex-wrap items-baseline gap-1">
+                                <span>สอบวันที่</span>
+                                <span class="dotted-fill min-w-[50px]">${dateParts.day || '&nbsp;'}</span>
+                                <span>เดือน</span>
+                                <span class="dotted-fill min-w-[110px]">${dateParts.month || '&nbsp;'}</span>
+                                <span>พ.ศ.</span>
+                                <span class="dotted-fill min-w-[64px]">${settings.year || dateParts.year}</span>
+                                <span>เวลา</span>
+                                <span class="dotted-fill flex-1 min-w-[115px]">${bounds.rangeStr}</span>
+                                <span>น.</span>
+                            </div>
+                            <div class="flex flex-wrap items-baseline gap-1">
+                                <span>จำนวนผู้เข้าสอบตามบัญชีรายชื่อ</span>
+                                <span class="dotted-fill min-w-[64px]">${exam.students}</span>
+                                <span>คน</span>
+                                <span class="ml-3">จำนวนผู้เข้าสอบจริง</span>
+                                <span class="dotted-fill min-w-[72px]">&nbsp;</span>
+                                <span>คน</span>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex flex-wrap items-baseline gap-1">
+                                    <span>จำนวนผู้ขาดสอบ</span>
+                                    <span class="dotted-fill min-w-[52px]">&nbsp;</span>
+                                    <span>คน</span>
+                                    <span class="ml-2">หมายเลขประจำตัวผู้ขาดสอบ</span>
+                                    <span class="dotted-fill flex-1 min-w-[180px]">&nbsp;</span>
+                                </div>
+                                <div class="flex items-baseline">
+                                    <span class="dotted-fill w-full">&nbsp;</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-wrap items-baseline gap-1">
+                                <span>จำนวนกระดาษคำตอบที่ตรวจนับเรียบร้อยแล้ว ทั้งสิ้น จำนวน</span>
+                                <span class="dotted-fill min-w-[85px]">&nbsp;</span>
+                                <span>แผ่น/ชุด</span>
+                            </div>
+                        </div>
+
+                        <!-- 4 Proctor Signatures (Parentheses extended underneath "กำกับ") -->
+                        <div class="grid grid-cols-2 gap-x-6 gap-y-5 mt-6 text-[13.5px]">
+                            ${[0, 1, 2, 3].map(idx => {
+                                const pName = (proctors[idx] || '').trim();
+                                return `
+                                <div class="space-y-1.5">
+                                    <div class="flex items-baseline whitespace-nowrap">
+                                        <span>(ลงชื่อ)</span>
+                                        <span class="flex-1 border-b border-dotted border-slate-800 mx-1"></span>
+                                        <span>กรรมการกำกับห้องสอบ</span>
+                                    </div>
+                                    <div class="flex items-baseline whitespace-nowrap">
+                                        <span class="invisible select-none">(ลงชื่อ)</span>
+                                        <div class="flex-1 flex items-baseline mx-1">
+                                            <span>(</span>
+                                            <span class="flex-1 border-b border-dotted border-slate-800 mx-1 text-center font-semibold text-slate-900 text-[13px] truncate">${pName || '&nbsp;'}</span>
+                                            <span>)</span>
+                                        </div>
+                                        <span class="invisible select-none">ห้องสอบ</span>
+                                    </div>
+                                </div>
+                            `;}).join('')}
+                        </div>
+
+                        <!-- Instructions -->
+                        <div class="mt-6 border-t border-slate-400 pt-3">
+                            <h5 class="font-bold text-[15px] underline mb-1.5">คำชี้แจงแก่กรรมการกำกับห้องสอบ</h5>
+                            <ol class="list-decimal pl-5 space-y-1 text-[13px] leading-snug text-slate-800">
+                                <li>นักศึกษาที่มาถึงห้องสอบ สายเกินกว่า 30 นาที จะไม่ได้รับอนุญาตให้เข้าห้องสอบ ยกเว้น ในกรณีที่นักศึกษารายใดมาถึงห้องสอบสายเกินกว่า 30 นาที แต่ไม่เกิน 45 นาที หากนักศึกษารายนั้นสามารถแสดงเหตุผลจำเป็นที่ไม่สามารถเข้าห้องสอบได้ในเวลาที่กำหนด ให้กรรมการกำกับห้องสอบอนุญาตให้เข้าห้องสอบได้ โดยต้องไม่มีการต่อเวลาการสอบให้</li>
+                                <li>มีข้อสงสัยหรือข้อขัดแย้งด้วยประการใด ๆ อันเกี่ยวเนื่องในการสอบ ให้ติดต่อกรรมการกลางประจำสนามสอบก่อนที่จะดำเนินการใด ๆ ต่อไป</li>
+                                <li>ผู้เข้าสอบใดที่ทำข้อสอบไม่ได้ และ/หรือไม่ทำข้อสอบในรายวิชาใด ให้ส่งกระดาษคำตอบเปล่าและเขียนในกระดาษคำตอบนั้นว่า “ไม่ทำข้อสอบ” แล้วลงลายมือชื่อไว้เป็นหลักฐานทั้งผู้เข้าสอบและกรรมการคุมสอบ</li>
+                                <li>ให้เก็บกระดาษคำถามคืนทุกฉบับ</li>
+                                <li>การเก็บรวบรวมกระดาษคำตอบบรรจุซอง ให้เรียงแยกตามสาขาวิชา และจะต้องเรียงจากหมายเลขประจำตัวน้อยไปหามาก</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <!-- Central Committee Verification Footer -->
+                    <div class="mt-5 pt-3 border-2 border-slate-800 rounded-lg px-5 py-3 text-center space-y-2 text-[14px]">
+                        <div class="font-semibold">ตรวจนับแล้วมีกระดาษคำตอบครบตามจำนวนที่แจ้ง</div>
+                        <div>ลงชื่อ.......................................................................กรรมการกลาง</div>
+                    </div>
+                </div>
+            `;
+
+            // แผ่นที่ 2: ใบปะหน้ากระดาษคำถาม
+            const page2 = `
+                <div class="cover-sheet-page w-full max-w-[210mm] min-h-[275mm] p-8 sm:p-10 rounded-xl border border-slate-300 shadow-md flex flex-col justify-between text-[15px] leading-relaxed">
+                    <div>
+                        <div class="flex justify-between items-start mb-2 no-print">
+                            <span class="px-2.5 py-0.5 text-xs font-semibold rounded-full bg-emerald-100 text-emerald-800">แผ่นที่ 2/2 : ใบปะหน้ากระดาษคำถาม</span>
+                            <span class="text-xs text-slate-400">อาจารย์ผู้สอน: ${exam.instructor}</span>
+                        </div>
+
+                        <!-- Header -->
+                        <div class="text-center space-y-1.5 mb-6">
+                            <h2 class="text-2xl font-bold text-slate-900">มหาวิทยาลัยเทคโนโลยีราชมงคลรัตนโกสินทร์</h2>
+                            <h3 class="text-xl font-bold text-slate-900">พื้นที่วิทยาลัยเพาะช่าง</h3>
+                            <h4 class="text-xl font-bold text-slate-900 pt-1">${examTypeLabel} ภาค${exam.program}</h4>
+                            <div class="text-base font-semibold text-slate-800">
+                                ระดับปริญญาตรี &nbsp;&nbsp; ภาคเรียนที่ <span class="dotted-fill min-w-[40px]">${settings.semester}</span>
+                                &nbsp;&nbsp; ปีการศึกษา <span class="dotted-fill min-w-[65px]">${settings.year}</span>
+                            </div>
+                            <div class="inline-block mt-1 px-4 py-1 border border-slate-800 rounded font-bold text-base">
+                                ใบปะหน้ากระดาษคำถาม (ซองข้อสอบ)
+                            </div>
+                        </div>
+
+                        <!-- Main Form Table matching PDF layout -->
+                        <table class="cover-form-table w-full border-collapse border border-slate-900 text-[15px]">
+                            <tbody>
+                                <tr>
+                                    <td class="border border-slate-900 p-3 font-bold w-1/3 bg-slate-50/70">วิทยาลัยเพาะช่าง</td>
+                                    <td class="border border-slate-900 p-3" colspan="2">
+                                        <span class="font-bold">สาขาวิชา</span>
+                                        <span class="ml-2 font-semibold text-slate-900">${majorText} (ชั้นปี ${yearText} / ${exam.group})</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-900 p-3" colspan="2">
+                                        <span class="font-bold">ชื่อวิชา</span>
+                                        <span class="ml-2 font-semibold text-slate-900">${exam.code} ${exam.subject}</span>
+                                        <div class="text-xs text-slate-600 mt-1">อาจารย์ผู้สอน: ${exam.instructor}</div>
+                                    </td>
+                                    <td class="border border-slate-900 p-3 w-1/3">
+                                        <span class="font-bold">อาคาร</span>
+                                        <span class="ml-1 font-semibold">${buildingDisplay}</span>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td class="border border-slate-900 p-3">
+                                        <span class="font-bold">วันที่สอบ</span>
+                                        <div class="font-semibold mt-0.5">${dateParts.day && dateParts.month ? `${dateParts.day} ${dateParts.month} ${dateParts.year}` : exam.date}</div>
+                                    </td>
+                                    <td class="border border-slate-900 p-3">
+                                        <span class="font-bold">เวลา</span>
+                                        <div class="font-semibold mt-0.5">${bounds.rangeStr} น. (${bounds.durationStr})</div>
+                                    </td>
+                                    <td class="border border-slate-900 p-3">
+                                        <span class="font-bold">ห้องสอบที่</span>
+                                        <div class="text-lg font-bold mt-0.5">${roomDisplay}</div>
+                                    </td>
+                                </tr>
+                                <tr class="bg-slate-50/70">
+                                    <td class="border border-slate-900 p-3 font-bold text-center" colspan="2">กรรมการกำกับห้องสอบ</td>
+                                    <td class="border border-slate-900 p-3 font-bold text-center">ลงชื่อกรรมการกำกับห้องสอบ</td>
+                                </tr>
+                                ${[1, 2, 3, 4].map(n => {
+                                    const pName = (proctors[n - 1] || '').trim();
+                                    return `
+                                    <tr>
+                                        <td class="border border-slate-900 px-3 py-3.5" colspan="2">
+                                            <span class="font-bold mr-2">${n}.</span>
+                                            <span class="font-semibold text-slate-900">${pName}</span>
+                                        </td>
+                                        <td class="border border-slate-900 px-3 py-3.5 text-center text-sm text-slate-600">
+                                            ลงชื่อ................................................
+                                        </td>
+                                    </tr>
+                                `;}).join('')}
+                            </tbody>
+                        </table>
+
+                        <!-- Question & Answer Sheet Count Summary Box -->
+                        <div class="mt-8 grid grid-cols-2 gap-6">
+                            <div class="border-2 border-slate-900 rounded-xl p-4 text-center">
+                                <div class="text-base font-bold text-slate-800">จำนวนข้อสอบ</div>
+                                <div class="mt-2 flex items-baseline justify-center gap-2">
+                                    <span class="dotted-fill min-w-[90px] text-xl font-bold">${totalSets}</span>
+                                    <span class="font-bold">ชุด</span>
+                                </div>
+                                ${settings.extraSets > 0 ? `<div class="text-xs text-slate-500 mt-1">(นศ. ${exam.students} คน + สำรอง ${settings.extraSets} ชุด)</div>` : ''}
+                            </div>
+                            <div class="border-2 border-slate-900 rounded-xl p-4 text-center">
+                                <div class="text-base font-bold text-slate-800">จำนวนกระดาษคำตอบ</div>
+                                <div class="mt-2 flex items-baseline justify-center gap-2">
+                                    <span class="dotted-fill min-w-[90px] text-xl font-bold">${totalSets}</span>
+                                    <span class="font-bold">ชุด</span>
+                                </div>
+                                ${settings.extraSets > 0 ? `<div class="text-xs text-slate-500 mt-1">(นศ. ${exam.students} คน + สำรอง ${settings.extraSets} ชุด)</div>` : ''}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-8 pt-3 border-t border-dashed border-slate-400 flex justify-between text-xs text-slate-500">
+                        <span>ภาคเรียนที่ ${settings.semester} ระดับปริญญาตรี ปีการศึกษา ${settings.year}</span>
+                        <span>${exam.note ? `หมายเหตุ: ${exam.note}` : 'วิทยาลัยเพาะช่าง มทร.รัตนโกสินทร์'}</span>
+                    </div>
+                </div>
+            `;
+
+            return page1 + page2;
+        }
+
+        function renderCoverSheetPreview() {
+            const container = document.getElementById('coversheet-preview-container');
+            const selectEl = document.getElementById('cs-exam-select');
+            if (!container || !selectEl) return;
+
+            const selectedVal = selectEl.value;
+            const settings = {
+                examType: document.getElementById('cs-exam-type')?.value || 'AUTO',
+                semester: document.getElementById('cs-semester')?.value || '1',
+                year: document.getElementById('cs-year')?.value || '2569',
+                building: document.getElementById('cs-building')?.value || '',
+                extraSets: parseInt(document.getElementById('cs-extra-sets')?.value, 10) || 0
+            };
+
+            let targetExams = [];
+            if (selectedVal === 'ALL_ASSIGNED') {
+                targetExams = exams.filter(e => e.room && e.room.trim() !== '');
+            } else if (selectedVal === 'ALL') {
+                targetExams = [...exams];
+            } else {
+                const found = exams.find(e => String(e.id) === selectedVal);
+                if (found) targetExams = [found];
+            }
+
+            if (targetExams.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-10 rounded-2xl border border-slate-200 text-center w-full max-w-xl">
+                        <p class="text-slate-600 font-medium">ยังไม่มีรายวิชาที่เลือกหรือจัดห้องสอบสำหรับสร้างใบปะหน้า</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = targetExams.map(ex => generateSingleExamCoverSheetsHTML(ex, settings)).join('');
+        }
+
+        function printCoverSheets() {
+            document.body.classList.add('printing-coversheet');
+            window.print();
+            setTimeout(() => {
+                document.body.classList.remove('printing-coversheet');
+            }, 500);
+        }
+
+        window.addEventListener('afterprint', () => {
+            document.body.classList.remove('printing-coversheet');
+        });
+
+        function updateExamRoom(examId, newRoom) {
+            const exam = exams.find(e => e.id === examId);
+            if (!exam) return;
+            exam.room = newRoom;
+            saveState();
+            refreshAllViews();
+            if (newRoom) {
+                showToast(`จัดห้องสอบ ${newRoom} ให้กับ ${exam.code} (${exam.group}) แล้ว`, 'success');
+            } else {
+                showToast(`ยกเลิกการจัดห้องสอบของ ${exam.code} (${exam.group})`, 'info');
+            }
+        }
+
+        function updateExamType(examId, newType) {
+            const exam = exams.find(e => e.id === examId);
+            if (!exam) return;
+            exam.examType = newType;
+            saveState();
+            refreshAllViews();
+            showToast(`เปลี่ยนประเภทการสอบ ${exam.code} (${exam.group}) เป็น "สอบ${newType}" แล้ว`, 'success');
+        }
+
+        function openAddExamModal() {
+            document.getElementById('exam-modal-title').textContent = 'เพิ่มรายวิชาจัดสอบใหม่';
+            document.getElementById('exam-form').reset();
+            document.getElementById('form-exam-id').value = '';
+            document.getElementById('form-exam-type').value = 'ปลายภาค';
+            document.getElementById('form-proctor-1').value = '';
+            document.getElementById('form-proctor-2').value = '';
+            document.getElementById('form-proctor-3').value = '';
+            document.getElementById('form-proctor-4').value = '';
+            populateExamModalSelects();
+            document.getElementById('form-start-time').value = '08.30';
+            updateDurationOptionsForStartTime();
+            document.getElementById('form-duration').value = '90';
+            updateCalculatedTimePreview();
+            updateGroupPreview();
+            document.getElementById('exam-modal').classList.remove('hidden');
+            document.getElementById('exam-modal').classList.add('flex');
+        }
+
+        function openEditExamModal(examId) {
+            const exam = exams.find(e => e.id === examId);
+            if (!exam) return;
+            document.getElementById('exam-modal-title').textContent = 'แก้ไขข้อมูลรายวิชาสอบ';
+            populateExamModalSelects();
+
+            document.getElementById('form-exam-id').value = exam.id;
+            document.getElementById('form-code').value = exam.code;
+            document.getElementById('form-subject').value = exam.subject;
+            document.getElementById('form-instructor').value = exam.instructor;
+            document.getElementById('form-exam-type').value = exam.examType || 'ปลายภาค';
+            document.getElementById('form-program').value = exam.program;
+            document.getElementById('form-group').value = exam.group;
+            document.getElementById('form-students').value = exam.students;
+            document.getElementById('form-date').value = exam.date;
+            document.getElementById('form-start-time').value = exam.startTime || '08.30';
+            updateDurationOptionsForStartTime();
+            document.getElementById('form-duration').value = String(exam.duration || 90);
+            document.getElementById('form-room').value = exam.room || '';
+            document.getElementById('form-note').value = exam.note || '';
+
+            const p = Array.isArray(exam.proctors) ? exam.proctors : ['', '', '', ''];
+            document.getElementById('form-proctor-1').value = p[0] || '';
+            document.getElementById('form-proctor-2').value = p[1] || '';
+            document.getElementById('form-proctor-3').value = p[2] || '';
+            document.getElementById('form-proctor-4').value = p[3] || '';
+
+            updateCalculatedTimePreview();
+            updateGroupPreview();
+            document.getElementById('exam-modal').classList.remove('hidden');
+            document.getElementById('exam-modal').classList.add('flex');
+        }
+
+        function applyMajorYearHelper() {
+            const abbr = document.getElementById('form-major-helper').value;
+            const year = document.getElementById('form-year-helper').value;
+            if (abbr) {
+                document.getElementById('form-group').value = `${abbr}${year}`;
+                updateGroupPreview();
+            }
+        }
+
+        function updateGroupPreview() {
+            const val = document.getElementById('form-group').value;
+            const previewEl = document.getElementById('form-group-preview');
+            if (!val.trim()) {
+                previewEl.textContent = '';
+                return;
+            }
+            const info = parseGroupInfo(val);
+            previewEl.textContent = info.fullLabel ? `✓ ถอดความหมาย: ${info.fullLabel}` : '';
+        }
+
+        function updateDurationOptionsForStartTime() {
+            const startTime = document.getElementById('form-start-time').value || '08.30';
+            const startMins = timeStrToMinutes(startTime);
+            const maxMins = (24 * 60) - startMins; // ไม่เกิน 24.00 น. (1440 นาที)
+            const durationSelect = document.getElementById('form-duration');
+            const prevVal = parseInt(durationSelect.value, 10) || 90;
+
+            const allDurations = [
+                { val: 30, label: '30 นาที' },
+                { val: 60, label: '1 ชม. (60 นาที)' },
+                { val: 90, label: '1 ชม. 30 นาที (90 นาที)' },
+                { val: 120, label: '2 ชม. (120 นาที)' },
+                { val: 150, label: '2 ชม. 30 นาที (150 นาที)' },
+                { val: 180, label: '3 ชม. (180 นาที)' }
+            ];
+
+            const validDurations = allDurations.filter(d => d.val <= maxMins);
+            durationSelect.innerHTML = validDurations
+                .map(d => `<option value="${d.val}">${d.label}</option>`)
+                .join('');
+
+            if (validDurations.some(d => d.val === prevVal)) {
+                durationSelect.value = String(prevVal);
+            } else if (validDurations.length > 0) {
+                durationSelect.value = String(validDurations[validDurations.length - 1].val);
+            }
+        }
+
+        function populateExamModalSelects() {
+            const startTimeSelect = document.getElementById('form-start-time');
+            const slots = generateStartTimeOptions();
+            startTimeSelect.innerHTML = slots.map(t => `<option value="${t}">${t} น.</option>`).join('');
+
+            const roomSelect = document.getElementById('form-room');
+            roomSelect.innerHTML = '<option value="">-- ยังไม่ระบุห้องสอบ --</option>';
+            rooms.filter(r => r.active && r.type === 'exam').forEach(r => {
+                roomSelect.innerHTML += `<option value="${r.name}">${r.name} (ความจุ ${r.capacity} ที่นั่ง)</option>`;
+            });
+
+            const majorQuickSelect = document.getElementById('form-major-helper');
+            majorQuickSelect.innerHTML = '<option value="">เลือกสาขา...</option>';
+            MAJOR_CODES.forEach(m => {
+                majorQuickSelect.innerHTML += `<option value="${m.abbr}">${m.abbr} (${m.name})</option>`;
+            });
+        }
+
+        function updateCalculatedTimePreview() {
+            const startTime = document.getElementById('form-start-time').value || '08.30';
+            const duration = parseInt(document.getElementById('form-duration').value, 10) || 90;
+            const startMins = timeStrToMinutes(startTime);
+            const endStr = minutesToTimeStr(startMins + duration);
+            const session = getSessionFromStartTime(startTime);
+
+            document.getElementById('preview-time-range').textContent = `${startTime} - ${endStr} น. (${formatDurationThai(duration)})`;
+            const badge = document.getElementById('preview-session-badge');
+            badge.textContent = `รอบ${session}`;
+
+            const colors = {
+                'เช้า': 'bg-sky-100 text-sky-800 border-sky-200',
+                'เที่ยง': 'bg-teal-100 text-teal-800 border-teal-200',
+                'บ่าย': 'bg-indigo-100 text-indigo-800 border-indigo-200',
+                'เย็น': 'bg-purple-100 text-purple-800 border-purple-200'
+            };
+            badge.className = `px-2.5 py-0.5 rounded-full font-semibold border ${colors[session]}`;
+        }
+
+        function closeExamModal() {
+            document.getElementById('exam-modal').classList.add('hidden');
+            document.getElementById('exam-modal').classList.remove('flex');
+        }
+
+        function saveExamForm(e) {
+            e.preventDefault();
+            const idVal = document.getElementById('form-exam-id').value;
+            const payload = {
+                code: document.getElementById('form-code').value.trim(),
+                subject: document.getElementById('form-subject').value.trim(),
+                instructor: document.getElementById('form-instructor').value.trim(),
+                examType: document.getElementById('form-exam-type').value,
+                program: document.getElementById('form-program').value,
+                group: document.getElementById('form-group').value.trim(),
+                students: parseInt(document.getElementById('form-students').value, 10) || 0,
+                date: document.getElementById('form-date').value.trim(),
+                startTime: document.getElementById('form-start-time').value,
+                duration: parseInt(document.getElementById('form-duration').value, 10) || 90,
+                room: document.getElementById('form-room').value,
+                note: document.getElementById('form-note').value.trim(),
+                proctors: [
+                    document.getElementById('form-proctor-1').value.trim(),
+                    document.getElementById('form-proctor-2').value.trim(),
+                    document.getElementById('form-proctor-3').value.trim(),
+                    document.getElementById('form-proctor-4').value.trim()
+                ]
+            };
+
+            if (idVal) {
+                const idx = exams.findIndex(x => x.id === Number(idVal));
+                if (idx !== -1) exams[idx] = { ...exams[idx], ...payload };
+                showToast('อัปเดตข้อมูลรายวิชาสอบเรียบร้อยแล้ว', 'success');
+            } else {
+                const newId = exams.length > 0 ? Math.max(...exams.map(x => x.id)) + 1 : 1;
+                exams.push({ id: newId, ...payload });
+                showToast('เพิ่มรายวิชาสอบใหม่เรียบร้อยแล้ว', 'success');
+            }
+
+            saveState();
+            closeExamModal();
+            refreshAllViews();
+        }
+
+        function deleteExam(examId) {
+            exams = exams.filter(e => e.id !== examId);
+            saveState();
+            refreshAllViews();
+            showToast('ลบรายการสอบออกจากตารางแล้ว', 'info');
+        }
+
+        function clearAllRooms() {
+            exams.forEach(e => e.room = '');
+            saveState();
+            refreshAllViews();
+            showToast('ล้างข้อมูลห้องสอบที่จัดไว้ทั้งหมดแล้ว', 'info');
+        }
+
+        function resetDemoData() {
+            rooms = JSON.parse(JSON.stringify(DEFAULT_ROOMS));
+            exams = JSON.parse(JSON.stringify(DEFAULT_EXAMS));
+            saveState();
+            refreshAllViews();
+            showToast('คืนค่าข้อมูลตัวอย่างเริ่มต้นเรียบร้อยแล้ว', 'success');
+        }
+
+        // Room Configuration Actions
+        function updateRoomCapacity(roomId, newCap) {
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+            room.capacity = Math.max(0, parseInt(newCap, 10) || 0);
+            saveState();
+            refreshAllViews();
+            showToast(`อัปเดตความจุห้อง ${room.name} เป็น ${room.capacity} ที่นั่ง`, 'success');
+        }
+
+        function toggleRoomActive(roomId) {
+            const room = rooms.find(r => r.id === roomId);
+            if (!room) return;
+            room.active = !room.active;
+            saveState();
+            refreshAllViews();
+            showToast(`${room.active ? 'เปิดใช้งาน' : 'ปิดใช้งาน'}ห้อง ${room.name}`, 'info');
+        }
+
+        function openAddRoomModal() {
+            document.getElementById('room-modal').classList.remove('hidden');
+            document.getElementById('room-modal').classList.add('flex');
+        }
+
+        function closeRoomModal() {
+            document.getElementById('room-modal').classList.add('hidden');
+            document.getElementById('room-modal').classList.remove('flex');
+        }
+
+        function saveNewRoom(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-room-name').value.trim();
+            const capacity = parseInt(document.getElementById('new-room-capacity').value, 10) || 0;
+            const note = document.getElementById('new-room-note').value.trim();
+
+            if (rooms.some(r => r.name === name)) {
+                showToast('มีชื่อห้องสอบนี้อยู่ในระบบแล้ว', 'error');
+                return;
+            }
+
+            rooms.push({
+                id: 'R' + Date.now(),
+                name,
+                type: 'exam',
+                capacity,
+                active: capacity > 0,
+                note
+            });
+
+            saveState();
+            closeRoomModal();
+            refreshAllViews();
+            showToast(`เพิ่มห้องสอบ ${name} (ความจุ ${capacity} ที่นั่ง) เรียบร้อยแล้ว`, 'success');
+        }
+
+        function deleteRoom(roomId) {
+            rooms = rooms.filter(r => r.id !== roomId);
+            saveState();
+            refreshAllViews();
+            showToast('ลบห้องสอบเรียบร้อยแล้ว', 'info');
+        }
+
+        // ==========================================
+        // 7. IMPORT & EXPORT (CSV / GOOGLE SHEETS)
+        // ==========================================
+        function openImportModal() {
+            document.getElementById('import-modal').classList.remove('hidden');
+            document.getElementById('import-modal').classList.add('flex');
+        }
+
+        function closeImportModal() {
+            document.getElementById('import-modal').classList.add('hidden');
+            document.getElementById('import-modal').classList.remove('flex');
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('import-textarea').value = e.target.result;
+            };
+            reader.readAsText(file, 'UTF-8');
+        }
+
+        function processImportData() {
+            const raw = document.getElementById('import-textarea').value.trim();
+            if (!raw) {
+                showToast('กรุณาวางข้อมูลหรือเลือกไฟล์ CSV ก่อนนำเข้า', 'warning');
+                return;
+            }
+
+            const lines = raw.split(/\r?\n/).filter(l => l.trim() !== '');
+            const replaceAll = document.getElementById('import-replace').checked;
+            const defaultExamType = document.getElementById('import-default-exam-type')?.value || 'ปลายภาค';
+            const importedItems = [];
+            let nextId = replaceAll ? 1 : (exams.length > 0 ? Math.max(...exams.map(x => x.id)) + 1 : 1);
+
+            lines.forEach((line, index) => {
+                const delimiter = line.includes('\t') ? '\t' : ',';
+                const cols = line.split(delimiter).map(c => c.trim().replace(/^"|"$/g, ''));
+
+                if (index === 0 && (cols[0].includes('รหัส') || cols[0].includes('ลำดับ') || cols[1]?.includes('รหัส'))) {
+                    return;
+                }
+
+                if (cols.length >= 4) {
+                    const parsedTime = parseImportedTime(cols[7], cols[8]);
+                    const rowJoined = cols.join(' ');
+                    const detectedExamType = rowJoined.includes('กลางภาค')
+                        ? 'กลางภาค'
+                        : (rowJoined.includes('ปลายภาค') ? 'ปลายภาค' : defaultExamType);
+                    importedItems.push({
+                        id: nextId++,
+                        examType: detectedExamType,
+                        code: cols[0] || 'ไม่ระบุรหัส',
+                        subject: cols[1] || 'ไม่ระบุชื่อวิชา',
+                        instructor: cols[2] || 'ไม่ระบุอาจารย์',
+                        group: cols[3] || 'ทั่วไป',
+                        students: parseInt(cols[4], 10) || 20,
+                        program: cols[5]?.includes('สมทบ') ? 'สมทบ' : 'ปกติ',
+                        date: cols[6] || 'จันทร์ 21 ก.ย. 69',
+                        startTime: parsedTime.startTime,
+                        duration: parsedTime.duration,
+                        room: cols[8] && !cols[8].includes('.') && !cols[8].includes(':') ? cols[8] : (cols[9] || ''),
+                        note: cols[10] || '',
+                        proctors: ['', '', '', '']
+                    });
+                }
+            });
+
+            if (importedItems.length === 0) {
+                showToast('ไม่พบรูปแบบข้อมูลที่ถูกต้อง กรุณาตรวจสอบคอลัมน์อีกครั้ง', 'error');
+                return;
+            }
+
+            if (replaceAll) {
+                exams = importedItems;
+            } else {
+                exams = [...exams, ...importedItems];
+            }
+
+            saveState();
+            closeImportModal();
+            refreshAllViews();
+            showToast(`นำเข้าข้อมูลสำเร็จจำนวน ${importedItems.length} รายการ!`, 'success');
+        }
+
+        function exportToCSV() {
+            const headers = ['ลำดับ', 'ประเภทการสอบ', 'วันสอบ', 'ช่วงเวลาสอบ', 'ระยะเวลา', 'รอบสอบ', 'รหัสวิชา', 'ชื่อวิชา', 'หมู่เรียน', 'ภาค', 'จำนวนนักศึกษา', 'อาจารย์ผู้สอน', 'ห้องสอบที่จัด', 'หมายเหตุ'];
+            const rows = exams.map((e, i) => {
+                const b = getExamTimeBounds(e);
+                return [
+                    i + 1,
+                    `"${e.examType || 'ปลายภาค'}"`,
+                    `"${e.date}"`,
+                    `"${b.rangeStr} น."`,
+                    `"${b.durationStr}"`,
+                    `"${b.session}"`,
+                    `"${e.code}"`,
+                    `"${e.subject}"`,
+                    `"${e.group}"`,
+                    `"${e.program}"`,
+                    e.students,
+                    `"${e.instructor}"`,
+                    `"${e.room || 'ยังไม่จัดห้อง'}"`,
+                    `"${e.note || ''}"`
+                ];
+            });
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `ตารางจัดห้องสอบ_ภาค${academicTerm.semester}_${academicTerm.year}_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว', 'success');
+        }
+
+        // ==========================================
+        // 8. TOAST NOTIFICATION SYSTEM
+        // ==========================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-700',
+                error: 'bg-rose-600 text-white border-rose-700',
+                warning: 'bg-amber-500 text-white border-amber-600',
+                info: 'bg-slate-800 text-white border-slate-900'
+            };
+
+            const icons = {
+                success: 'check-circle',
+                error: 'alert-circle',
+                warning: 'alert-triangle',
+                info: 'info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${icons[type] || 'info'}" class="w-4 h-4 shrink-0"></i>
+                <span class="flex-1">${message}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // ==========================================
+        // 9. INITIALIZATION ON PAGE LOAD
+        // ==========================================
+        window.onload = function() {
+            document.getElementById('print-date').textContent = new Date().toLocaleDateString('th-TH', {
+                year: 'numeric', month: 'long', day: 'numeric'
+            });
+            loadState();
+            refreshAllViews();
+        };
+    </script>
+</body>
+</html>
