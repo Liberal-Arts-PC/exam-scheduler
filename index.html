@@ -367,9 +367,12 @@
                         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span> รอจัดห้องสอบ</span>
                         <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> เกินความจุห้อง / หมู่เรียนชั้นปีเดียวกันสอบชนกัน</span>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button onclick="clearAllRooms()" class="text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors font-medium">
-                            ล้างการจัดห้องทั้งหมด
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="clearAllRooms()" class="text-amber-700 hover:text-amber-800 hover:bg-amber-50 px-2.5 py-1 rounded-lg transition-colors font-medium">
+                            ล้างเฉพาะห้องสอบที่จัด
+                        </button>
+                        <button id="btn-clear-all-exams" data-confirming="false" onclick="clearAllExams()" class="text-rose-600 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition-colors font-semibold border border-rose-200">
+                            ล้างรายการสอบทั้งหมด (เริ่มใหม่)
                         </button>
                         <button onclick="resetDemoData()" class="text-slate-600 hover:text-slate-800 hover:bg-slate-100 px-2.5 py-1 rounded-lg transition-colors">
                             คืนค่าข้อมูลตัวอย่างเริ่มต้น
@@ -404,8 +407,8 @@
                     <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-slate-100 text-slate-400 mb-3">
                         <i data-lucide="search-x" class="w-6 h-6"></i>
                     </div>
-                    <h3 class="text-base font-medium text-slate-700">ไม่พบรายการวิชาสอบที่ตรงกับเงื่อนไข</h3>
-                    <p class="text-sm text-slate-500 mt-1">ลองปรับตัวกรองการค้นหา หรือเพิ่มรายวิชาสอบใหม่</p>
+                    <h3 class="text-base font-medium text-slate-700">ไม่พบรายการวิชาสอบในตาราง</h3>
+                    <p class="text-sm text-slate-500 mt-1">กดปุ่ม "นำเข้า CSV/Sheets" เพื่ออัปโหลดไฟล์ข้อมูลใหม่ หรือกด "เพิ่มวิชาสอบ" ได้เลยครับ</p>
                 </div>
             </div>
         </section>
@@ -885,7 +888,7 @@
                 </div>
 
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
-                    <div class="flex flex-wrap items-center gap-4">
+                    <div class="flex flex-wrap items-center gap-3">
                         <div class="flex items-center gap-2">
                             <label class="text-xs font-semibold text-slate-700">ประเภทการสอบเริ่มต้น:</label>
                             <select id="import-default-exam-type" onchange="renderImportPreviewFromMapping()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs font-semibold text-indigo-700 focus:ring-2 focus:ring-indigo-500 focus:outline-none">
@@ -893,9 +896,9 @@
                                 <option value="ปลายภาค" selected>สอบปลายภาค</option>
                             </select>
                         </div>
-                        <label class="inline-flex items-center gap-2 text-xs text-slate-700 font-medium cursor-pointer">
-                            <input type="checkbox" id="import-replace" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500">
-                            <span>แทนที่ข้อมูลตารางสอบเดิมทั้งหมด</span>
+                        <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-semibold cursor-pointer hover:bg-amber-100/70 transition-colors">
+                            <input type="checkbox" id="import-replace" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
+                            <span>ล้างของเก่าและแทนที่ด้วยข้อมูลชุดนี้ทั้งหมด</span>
                         </label>
                     </div>
                     <div class="flex gap-2">
@@ -2830,6 +2833,35 @@
             saveState();
             refreshAllViews();
             showToast('ล้างข้อมูลห้องสอบที่จัดไว้ทั้งหมดแล้ว', 'info');
+        }
+
+        let clearExamsConfirmTimer = null;
+        function clearAllExams() {
+            const btn = document.getElementById('btn-clear-all-exams');
+            if (!btn) return;
+            if (btn.dataset.confirming !== 'true') {
+                btn.dataset.confirming = 'true';
+                btn.textContent = '⚠️ คลิกอีกครั้งเพื่อยืนยันลบทั้งหมด';
+                btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
+                btn.classList.remove('text-rose-600', 'hover:bg-rose-50');
+                clearExamsConfirmTimer = setTimeout(() => {
+                    btn.dataset.confirming = 'false';
+                    btn.textContent = 'ล้างรายการสอบทั้งหมด (เริ่มใหม่)';
+                    btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+                    btn.classList.add('text-rose-600', 'hover:bg-rose-50');
+                }, 4000);
+                return;
+            }
+            clearTimeout(clearExamsConfirmTimer);
+            btn.dataset.confirming = 'false';
+            btn.textContent = 'ล้างรายการสอบทั้งหมด (เริ่มใหม่)';
+            btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
+            btn.classList.add('text-rose-600', 'hover:bg-rose-50');
+
+            exams = [];
+            saveState();
+            refreshAllViews();
+            showToast('ล้างรายการสอบทั้งหมดเรียบร้อยแล้ว พร้อมนำเข้าข้อมูลใหม่', 'info');
         }
 
         function resetDemoData() {
